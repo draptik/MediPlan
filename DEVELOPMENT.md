@@ -55,6 +55,10 @@ This sets up a pre-commit hook that runs on every commit:
 - `go vet` — static analysis
 - `golangci-lint` — comprehensive linting (see `.golangci-lint.yml`)
 
+## CI
+
+The same checks run automatically on GitHub Actions for every push and pull request targeting `main`. See `.github/workflows/ci.yml`.
+
 ## Running checks manually
 
 ```bash
