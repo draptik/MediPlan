@@ -1,0 +1,79 @@
+# MediPlan — Product Specification
+
+## Problem
+
+The user takes medication regularly. MediPlan reminds the user to reorder medication early enough so they never run out.
+
+## Core Logic
+
+- User enters current supply and daily dose per medication
+- App calculates projected days remaining: `current_supply - (days_since_last_updated × daily_dose)`
+- When days remaining ≤ reorder threshold, daily reminders are sent via email
+- Reminders repeat daily until the user confirms they've ordered (7-day snooze) or updates their supply
+
+## Data Model
+
+Each medication record contains:
+
+| Field | Type | Notes |
+|---|---|---|
+| `name` | string | e.g. "Metformin 500mg" |
+| `current_supply` | float | units (pills, patches, etc.) |
+| `daily_dose` | float | units per day, decimals supported |
+| `reorder_threshold_days` | int | remind when X days remain |
+| `notes` | string (optional) | free text, e.g. pharmacy info |
+| `last_updated` | timestamp | when supply was last set by user |
+| `ordered_at` | timestamp (nullable) | set when user clicks "I've ordered" |
+
+## Reminder Logic
+
+- Daily cron job runs at **08:00 Europe/Berlin**
+- Sends one email listing **all** medications at or below their threshold
+- Repeats daily until resolved
+- If projected supply ≤ 0: reminder continues with urgent subject line
+- "I've ordered" snooze: **7 days fixed**, suppresses reminders
+- Snooze resets if user manually updates supply before snooze expires
+
+## User Interface
+
+1. **Login** — username/password form
+2. **Dashboard** — all medications listed, color-coded (green/yellow/red by days remaining)
+3. **Add medication** — form: name, daily dose, current supply, threshold, notes
+4. **Edit medication** — same form pre-filled
+5. **Update supply** — enter new pill count after refill, resets countdown
+6. **"I've ordered"** — per-medication button, sets 7-day snooze
+7. **Delete medication**
+
+## Tech Stack
+
+| Layer | Choice |
+|---|---|
+| Language | Go |
+| HTTP router | Chi |
+| Templating | html/template + HTMX |
+| Database | PostgreSQL |
+| SQL layer | sqlc (type-safe generated code from raw SQL) |
+| Migrations | golang-migrate |
+| Auth | Single user — username + password via env vars, session cookie |
+| Email | Gmail SMTP with App Password |
+| Cron | robfig/cron (in-process scheduler) |
+| Config | .env + godotenv |
+
+## Deployment
+
+- Docker Compose: two containers (`app` + `db`)
+- Hosted on a Proxmox VM
+- Internal network only; external access via WireGuard
+- Timezone: `Europe/Berlin`
+
+## Auth
+
+Single-user application. Credentials (username + password) configured via environment variables. No user registration or password reset flow needed.
+
+## Out of Scope (v1)
+
+- Drug database lookup (medication names entered manually)
+- Multi-user / family accounts
+- Mobile app (web-only for now)
+- Push notifications (email only)
+- Dose logging / adherence tracking
