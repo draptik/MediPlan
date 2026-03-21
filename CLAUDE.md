@@ -42,5 +42,12 @@ Example: `✨ feat: add medication dashboard with days-remaining display`
 - Claude must not merge PRs autonomously
 - PR title should follow the same gitmoji + conventional commit format
 
+### Branch Cleanup
+After a PR is merged, always delete the branch both locally and on the remote:
+```bash
+git branch -d <branch-name>
+git push origin --delete <branch-name>
+```
+
 ## Project Context
 See `SPEC.md` for the full product specification and agreed tech stack.
