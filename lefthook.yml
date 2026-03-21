@@ -12,3 +12,7 @@ pre-commit:
     golangci-lint:
       glob: "*.go"
       run: golangci-lint run --fix
+
+    markdownlint:
+      glob: "*.md"
+      run: markdownlint-cli2 {staged_files}

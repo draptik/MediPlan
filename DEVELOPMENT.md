@@ -10,7 +10,7 @@ Install Go 1.21 or later. On Arch Linux:
 sudo pacman -S go
 ```
 
-Or download from https://go.dev/dl/
+Or download from <https://go.dev/dl/>
 
 Verify:
 
@@ -41,6 +41,24 @@ lefthook version
 golangci-lint version
 ```
 
+### markdownlint-cli2
+
+Install via your system package manager or npm:
+
+```bash
+# Arch Linux
+sudo pacman -S markdownlint-cli2
+
+# Or via npm
+npm install -g markdownlint-cli2
+```
+
+Verify:
+
+```bash
+markdownlint-cli2 --version
+```
+
 ## Git hooks
 
 After cloning the repo, install the git hooks:
@@ -54,6 +72,7 @@ This sets up a pre-commit hook that runs on every commit:
 - `gofmt` — checks formatting
 - `go vet` — static analysis
 - `golangci-lint` — comprehensive linting (see `.golangci-lint.yml`)
+- `markdownlint-cli2` — markdown linting (see `.markdownlint-cli2.yaml`)
 
 ## CI
 
@@ -70,4 +89,7 @@ go vet ./...
 
 # Lint
 golangci-lint run
+
+# Markdown lint
+markdownlint-cli2 "**/*.md"
 ```
