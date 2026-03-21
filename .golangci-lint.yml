@@ -1,0 +1,19 @@
+version: "2"
+
+linters:
+  default: none
+  enable:
+    - errcheck       # check for unchecked errors
+    - gosimple       # simplify code
+    - govet          # go vet checks
+    - ineffassign    # detect ineffectual assignments
+    - staticcheck    # static analysis
+    - unused         # check for unused code
+    - goimports      # check import formatting
+    - misspell       # check for common misspellings
+    - gocritic       # opinionated checks
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
