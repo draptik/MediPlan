@@ -1,0 +1,18 @@
+pre-commit:
+  commands:
+    go-fmt:
+      glob: "*.go"
+      run: gofmt -l {staged_files}
+      fail_text: "Run gofmt to fix formatting"
+
+    go-vet:
+      glob: "*.go"
+      run: go vet ./...
+
+    golangci-lint:
+      glob: "*.go"
+      run: golangci-lint run --fix
+
+    markdownlint:
+      glob: "*.md"
+      run: markdownlint-cli2 {staged_files}
