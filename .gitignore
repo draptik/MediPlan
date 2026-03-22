@@ -1,0 +1,14 @@
+# Binaries
+/bin/
+mediplan
+
+# Environment
+.env
+
+# Go
+vendor/
+
+# IDE
+.idea/
+.vscode/
+*.swp
