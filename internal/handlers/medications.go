@@ -13,6 +13,7 @@ import (
 	"github.com/draptik/mediplan/internal/db"
 )
 
+
 type MedicationHandler struct {
 	queries *db.Queries
 }
@@ -23,46 +24,30 @@ func NewMedicationHandler(queries *db.Queries) *MedicationHandler {
 
 type MedicationView struct {
 	db.Medication
-	DaysRemaining float64
-	Status        string // "ok", "warning", "critical"
-	Snoozed       bool
+	DaysRemaining    float64
+	UnitsRemaining   float64
+	PackageSizeFloat float64
+	Status           string // "ok", "warning", "critical"
+	Snoozed          bool
 }
 
-func projectedRemaining(m db.Medication) float64 {
-	supply, _ := m.CurrentSupply.Float64Value()
-	dose, _ := m.DailyDose.Float64Value()
-
-	if !supply.Valid || !dose.Valid || dose.Float64 == 0 {
-		return 0
-	}
-
-	elapsed := time.Since(m.LastUpdated.Time).Hours() / 24
-	remaining := supply.Float64 - (elapsed * dose.Float64)
-
-	return math.Max(0, remaining)
-}
 
 func toView(m db.Medication) MedicationView {
-	days := projectedRemaining(m)
-	threshold := float64(m.ReorderThresholdDays)
-
-	status := "ok"
-
-	switch {
-	case days <= 0:
-		status = "critical"
-	case days <= threshold:
-		status = "warning"
-	}
+	units := unitsRemaining(m)
+	dose, _ := m.DailyDose.Float64Value()
+	days := daysFromUnits(units, dose.Float64)
+	pkgSize, _ := m.PackageSize.Float64Value()
 
 	snoozed := m.OrderedAt.Valid &&
 		time.Since(m.OrderedAt.Time) < 7*24*time.Hour
 
 	return MedicationView{
-		Medication:    m,
-		DaysRemaining: math.Round(days*10) / 10,
-		Status:        status,
-		Snoozed:       snoozed,
+		Medication:       m,
+		DaysRemaining:    math.Round(days*10) / 10,
+		UnitsRemaining:   math.Round(units*10) / 10,
+		PackageSizeFloat: pkgSize.Float64,
+		Status:           medicationStatus(days, m.ReorderThresholdDays),
+		Snoozed:          snoozed,
 	}
 }
 
@@ -182,7 +167,7 @@ func (h *MedicationHandler) UpdateSupply(w http.ResponseWriter, r *http.Request)
 	}
 
 	pkgSize, _ := med.PackageSize.Float64Value()
-	newSupply := projectedRemaining(med) + pkgSize.Float64
+	newSupply := unitsRemaining(med) + pkgSize.Float64
 
 	var pg pgtype.Numeric
 	if err := pg.Scan(strconv.FormatFloat(newSupply, 'f', -1, 64)); err != nil {
