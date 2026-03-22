@@ -33,7 +33,7 @@ type MedicationView struct {
 
 
 func toView(m db.Medication) MedicationView {
-	units := unitsRemaining(m)
+	units := unitsRemaining(m, time.Now())
 	dose, _ := m.DailyDose.Float64Value()
 	days := daysFromUnits(units, dose.Float64)
 	pkgSize, _ := m.PackageSize.Float64Value()
@@ -167,7 +167,7 @@ func (h *MedicationHandler) UpdateSupply(w http.ResponseWriter, r *http.Request)
 	}
 
 	pkgSize, _ := med.PackageSize.Float64Value()
-	newSupply := unitsRemaining(med) + pkgSize.Float64
+	newSupply := unitsRemaining(med, time.Now()) + pkgSize.Float64
 
 	var pg pgtype.Numeric
 	if err := pg.Scan(strconv.FormatFloat(newSupply, 'f', -1, 64)); err != nil {

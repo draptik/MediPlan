@@ -7,9 +7,9 @@ import (
 	"github.com/draptik/mediplan/internal/db"
 )
 
-// unitsRemaining returns the projected units left based on supply at last_updated
-// and elapsed time since then.
-func unitsRemaining(m db.Medication) float64 {
+// unitsRemaining returns the projected units left at the given point in time,
+// based on supply recorded at last_updated and daily consumption since then.
+func unitsRemaining(m db.Medication, now time.Time) float64 {
 	supply, _ := m.CurrentSupply.Float64Value()
 	dose, _ := m.DailyDose.Float64Value()
 
@@ -17,7 +17,7 @@ func unitsRemaining(m db.Medication) float64 {
 		return 0
 	}
 
-	elapsed := time.Since(m.LastUpdated.Time).Hours() / 24
+	elapsed := now.Sub(m.LastUpdated.Time).Hours() / 24
 	remaining := supply.Float64 - (elapsed * dose.Float64)
 
 	return math.Max(0, remaining)
