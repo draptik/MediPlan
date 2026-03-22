@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"html/template"
 	"net/http"
 
 	"github.com/draptik/mediplan/internal/middleware"
@@ -11,20 +10,18 @@ type AuthHandler struct {
 	adminUser string
 	adminPass string
 	secret    string
-	tmpl      *template.Template
 }
 
-func NewAuthHandler(adminUser, adminPass, secret string, tmpl *template.Template) *AuthHandler {
+func NewAuthHandler(adminUser, adminPass, secret string) *AuthHandler {
 	return &AuthHandler{
 		adminUser: adminUser,
 		adminPass: adminPass,
 		secret:    secret,
-		tmpl:      tmpl,
 	}
 }
 
 func (h *AuthHandler) LoginPage(w http.ResponseWriter, r *http.Request) {
-	h.tmpl.ExecuteTemplate(w, "login.html", nil) //nolint:errcheck
+	render(w, "login", nil)
 }
 
 func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
@@ -32,7 +29,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	password := r.FormValue("password")
 
 	if username != h.adminUser || password != h.adminPass {
-		h.tmpl.ExecuteTemplate(w, "login.html", map[string]string{ //nolint:errcheck
+		render(w, "login", map[string]string{
 			"Error": "Invalid username or password.",
 		})
 

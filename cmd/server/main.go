@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"html/template"
 	"log"
 	"net/http"
 
@@ -34,10 +33,9 @@ func main() {
 	defer pool.Close()
 
 	queries := db.New(pool)
-	tmpl := template.Must(template.ParseGlob("templates/*.html"))
 
-	authHandler := handlers.NewAuthHandler(cfg.AdminUser, cfg.AdminPass, cfg.SessionSecret, tmpl)
-	medHandler := handlers.NewMedicationHandler(queries, tmpl)
+	authHandler := handlers.NewAuthHandler(cfg.AdminUser, cfg.AdminPass, cfg.SessionSecret)
+	medHandler := handlers.NewMedicationHandler(queries)
 
 	r := chi.NewRouter()
 	r.Use(chimiddleware.Logger)

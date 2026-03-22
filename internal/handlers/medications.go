@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"context"
-	"html/template"
 	"math"
 	"net/http"
 	"strconv"
@@ -16,11 +15,10 @@ import (
 
 type MedicationHandler struct {
 	queries *db.Queries
-	tmpl    *template.Template
 }
 
-func NewMedicationHandler(queries *db.Queries, tmpl *template.Template) *MedicationHandler {
-	return &MedicationHandler{queries: queries, tmpl: tmpl}
+func NewMedicationHandler(queries *db.Queries) *MedicationHandler {
+	return &MedicationHandler{queries: queries}
 }
 
 type MedicationView struct {
@@ -80,13 +78,13 @@ func (h *MedicationHandler) Dashboard(w http.ResponseWriter, r *http.Request) {
 		views[i] = toView(m)
 	}
 
-	h.tmpl.ExecuteTemplate(w, "dashboard.html", map[string]any{ //nolint:errcheck
+	render(w, "dashboard", map[string]any{
 		"Medications": views,
 	})
 }
 
 func (h *MedicationHandler) AddPage(w http.ResponseWriter, r *http.Request) {
-	h.tmpl.ExecuteTemplate(w, "medication_form.html", map[string]any{ //nolint:errcheck
+	render(w, "medication_form", map[string]any{
 		"Title": "Add Medication",
 	})
 }
@@ -94,7 +92,7 @@ func (h *MedicationHandler) AddPage(w http.ResponseWriter, r *http.Request) {
 func (h *MedicationHandler) Add(w http.ResponseWriter, r *http.Request) {
 	params, err := parseMedicationForm(r)
 	if err != nil {
-		h.tmpl.ExecuteTemplate(w, "medication_form.html", map[string]any{ //nolint:errcheck
+		render(w, "medication_form", map[string]any{
 			"Title": "Add Medication",
 			"Error": err.Error(),
 		})
@@ -126,7 +124,7 @@ func (h *MedicationHandler) EditPage(w http.ResponseWriter, r *http.Request) {
 	supply, _ := med.CurrentSupply.Float64Value()
 	dose, _ := med.DailyDose.Float64Value()
 
-	h.tmpl.ExecuteTemplate(w, "medication_form.html", map[string]any{ //nolint:errcheck
+	render(w, "medication_form", map[string]any{
 		"Title":         "Edit Medication",
 		"ID":            med.ID,
 		"Name":          med.Name,
@@ -146,7 +144,7 @@ func (h *MedicationHandler) Edit(w http.ResponseWriter, r *http.Request) {
 
 	params, err := parseMedicationForm(r)
 	if err != nil {
-		h.tmpl.ExecuteTemplate(w, "medication_form.html", map[string]any{ //nolint:errcheck
+		render(w, "medication_form", map[string]any{
 			"Title": "Edit Medication",
 			"ID":    id,
 			"Error": err.Error(),
