@@ -1,0 +1,44 @@
+{{template "base.html" .}}
+
+{{define "content"}}
+<nav>
+    <strong>MediPlan</strong>
+    <a href="/">← Back</a>
+</nav>
+
+<h2>{{.Title}}</h2>
+
+{{if .Error}}
+<p class="error">{{.Error}}</p>
+{{end}}
+
+{{$action := "/medications/add"}}
+{{if .ID}}{{$action = printf "/medications/%d/edit" .ID}}{{end}}
+
+<form method="POST" action="{{$action}}">
+    <div>
+        <label for="name">Name</label><br>
+        <input type="text" id="name" name="name" value="{{.Name}}" required autofocus>
+    </div>
+    <div style="margin-top:0.5rem;">
+        <label for="supply">Current supply (units)</label><br>
+        <input type="number" id="supply" name="supply" value="{{.CurrentSupply}}" min="0" step="0.5" required>
+    </div>
+    <div style="margin-top:0.5rem;">
+        <label for="dose">Daily dose (units/day)</label><br>
+        <input type="number" id="dose" name="dose" value="{{.DailyDose}}" min="0.01" step="0.01" required>
+    </div>
+    <div style="margin-top:0.5rem;">
+        <label for="threshold">Reorder threshold (days)</label><br>
+        <input type="number" id="threshold" name="threshold" value="{{if .Threshold}}{{.Threshold}}{{else}}7{{end}}" min="1" required>
+    </div>
+    <div style="margin-top:0.5rem;">
+        <label for="notes">Notes (optional)</label><br>
+        <input type="text" id="notes" name="notes" value="{{.Notes}}" style="width:20rem;">
+    </div>
+    <div style="margin-top:1rem;">
+        <button type="submit">Save</button>
+        <a href="/" style="margin-left:1rem;">Cancel</a>
+    </div>
+</form>
+{{end}}
