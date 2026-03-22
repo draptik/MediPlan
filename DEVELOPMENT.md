@@ -20,11 +20,13 @@ go version
 
 ### Go tools
 
-Install lefthook (git hook manager) and golangci-lint (linter):
+Install lefthook (git hook manager), golangci-lint (linter), golang-migrate (database migrations), and sqlc (SQL code generation):
 
 ```bash
 go install github.com/evilmartians/lefthook@latest
 go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
+go install -tags 'postgres' github.com/golang-migrate/migrate/v4/cmd/migrate@latest
+go install github.com/sqlc-dev/sqlc/cmd/sqlc@latest
 ```
 
 Binaries are installed to `~/go/bin`. Ensure it is on your `$PATH`:
@@ -39,6 +41,8 @@ Verify:
 ```bash
 lefthook version
 golangci-lint version
+migrate --version
+sqlc version
 ```
 
 ### markdownlint-cli2
@@ -73,6 +77,58 @@ This sets up a pre-commit hook that runs on every commit:
 - `go vet` — static analysis
 - `golangci-lint` — comprehensive linting (see `.golangci-lint.yml`)
 - `markdownlint-cli2` — markdown linting (see `.markdownlint-cli2.yaml`)
+
+## Running locally
+
+### Option 1 — Docker Compose (full stack)
+
+The intended way to run the app in production (Proxmox VM):
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+### Option 2 — Local Go server + Docker database (development)
+
+On some systems (e.g. kernels where `veth` is not a loadable module),
+`docker compose` networking fails. Use host networking for the database instead:
+
+```bash
+# Start PostgreSQL with host networking
+docker run -d --name mediplan-db --network=host \
+  -e POSTGRES_USER=mediplan \
+  -e POSTGRES_PASSWORD=mediplan \
+  -e POSTGRES_DB=mediplan \
+  postgres:17-alpine
+
+# Copy and adjust .env (use localhost instead of db)
+cp .env.example .env
+sed -i 's|@db:5432|@localhost:5432|' .env
+
+# Run the server (migrations run automatically)
+go run ./cmd/server
+```
+
+To stop and remove the database container:
+
+```bash
+docker rm -f mediplan-db
+```
+
+## Database
+
+Migrations run automatically on server startup. To run them manually:
+
+```bash
+migrate -path migrations -database "$DATABASE_URL" up
+```
+
+To regenerate sqlc code after modifying queries in `db/queries/`:
+
+```bash
+sqlc generate
+```
 
 ## CI
 
