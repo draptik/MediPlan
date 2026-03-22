@@ -1,0 +1,60 @@
+{{template "base.html" .}}
+
+{{define "content"}}
+<nav>
+    <strong>MediPlan</strong>
+    <form method="POST" action="/logout" style="display:inline;">
+        <button type="submit">Log out</button>
+    </form>
+</nav>
+
+<h2>Medications</h2>
+<p><a href="/medications/add">+ Add medication</a></p>
+
+{{if not .Medications}}
+<p>No medications yet. <a href="/medications/add">Add one</a>.</p>
+{{else}}
+<table style="width:100%; border-collapse:collapse;">
+    <thead>
+        <tr>
+            <th style="text-align:left; padding:0.5rem; border-bottom:1px solid #ccc;">Name</th>
+            <th style="text-align:right; padding:0.5rem; border-bottom:1px solid #ccc;">Units left</th>
+            <th style="text-align:right; padding:0.5rem; border-bottom:1px solid #ccc;">Days until reorder</th>
+            <th style="text-align:right; padding:0.5rem; border-bottom:1px solid #ccc;">Threshold</th>
+            <th style="text-align:left; padding:0.5rem; border-bottom:1px solid #ccc;">Status</th>
+            <th style="text-align:left; padding:0.5rem; border-bottom:1px solid #ccc;">Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+    {{range .Medications}}
+    <tr style="background: {{if eq .Status "critical"}}#ffe5e5{{else if eq .Status "warning"}}#fff8e1{{else}}#e8f5e9{{end}}">
+        <td style="padding:0.5rem;">
+            <strong>{{.Name}}</strong>
+            {{if .Notes}}<br><small style="color:#666;">{{.Notes}}</small>{{end}}
+        </td>
+        <td style="text-align:right; padding:0.5rem;">{{.UnitsRemaining}}</td>
+        <td style="text-align:right; padding:0.5rem;">{{.DaysRemaining}}</td>
+        <td style="text-align:right; padding:0.5rem;">{{.ReorderThresholdDays}}</td>
+        <td style="padding:0.5rem;">
+            {{if eq .Status "critical"}}🔴 Out{{else if eq .Status "warning"}}🟡 Reorder{{else}}🟢 OK{{end}}
+            {{if .Snoozed}} — <em>ordered</em>{{end}}
+        </td>
+        <td style="padding:0.5rem;">
+            <a href="/medications/{{.ID}}/edit">Edit</a> |
+            <form method="POST" action="/medications/{{.ID}}/ordered" style="display:inline;">
+                <button type="submit"{{if .Snoozed}} disabled{{end}}>Ordered</button>
+            </form> |
+            <form method="POST" action="/medications/{{.ID}}/supply" style="display:inline;">
+                <button type="submit">Refill (+{{.PackageSizeFloat}} units)</button>
+            </form> |
+            <form method="POST" action="/medications/{{.ID}}/delete" style="display:inline;"
+                  onsubmit="return confirm('Delete {{.Name}}?')">
+                <button type="submit">Delete</button>
+            </form>
+        </td>
+    </tr>
+    {{end}}
+    </tbody>
+</table>
+{{end}}
+{{end}}

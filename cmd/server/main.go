@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"html/template"
 	"log"
 	"net/http"
 
@@ -33,11 +32,10 @@ func main() {
 	}
 	defer pool.Close()
 
-	_ = db.New(pool)
+	queries := db.New(pool)
 
-	tmpl := template.Must(template.ParseGlob("templates/*.html"))
-
-	authHandler := handlers.NewAuthHandler(cfg.AdminUser, cfg.AdminPass, cfg.SessionSecret, tmpl)
+	authHandler := handlers.NewAuthHandler(cfg.AdminUser, cfg.AdminPass, cfg.SessionSecret)
+	medHandler := handlers.NewMedicationHandler(queries)
 
 	r := chi.NewRouter()
 	r.Use(chimiddleware.Logger)
@@ -48,10 +46,17 @@ func main() {
 
 	r.Group(func(r chi.Router) {
 		r.Use(middleware.RequireAuth(cfg.SessionSecret))
+
 		r.Post("/logout", authHandler.Logout)
-		r.Get("/", func(w http.ResponseWriter, r *http.Request) {
-			_, _ = w.Write([]byte("MediPlan — dashboard coming soon"))
-		})
+		r.Get("/", medHandler.Dashboard)
+
+		r.Get("/medications/add", medHandler.AddPage)
+		r.Post("/medications/add", medHandler.Add)
+		r.Get("/medications/{id}/edit", medHandler.EditPage)
+		r.Post("/medications/{id}/edit", medHandler.Edit)
+		r.Post("/medications/{id}/supply", medHandler.UpdateSupply)
+		r.Post("/medications/{id}/ordered", medHandler.MarkOrdered)
+		r.Post("/medications/{id}/delete", medHandler.Delete)
 	})
 
 	log.Println("starting server on :8080")
