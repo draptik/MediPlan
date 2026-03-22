@@ -28,7 +28,7 @@ type MedicationView struct {
 	Snoozed       bool
 }
 
-func daysRemaining(m db.Medication) float64 {
+func projectedRemaining(m db.Medication) float64 {
 	supply, _ := m.CurrentSupply.Float64Value()
 	dose, _ := m.DailyDose.Float64Value()
 
@@ -43,7 +43,7 @@ func daysRemaining(m db.Medication) float64 {
 }
 
 func toView(m db.Medication) MedicationView {
-	days := daysRemaining(m)
+	days := projectedRemaining(m)
 	threshold := float64(m.ReorderThresholdDays)
 
 	status := "ok"
@@ -121,17 +121,17 @@ func (h *MedicationHandler) EditPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	supply, _ := med.CurrentSupply.Float64Value()
+	pkgSize, _ := med.PackageSize.Float64Value()
 	dose, _ := med.DailyDose.Float64Value()
 
 	render(w, "medication_form", map[string]any{
-		"Title":         "Edit Medication",
-		"ID":            med.ID,
-		"Name":          med.Name,
-		"CurrentSupply": supply.Float64,
-		"DailyDose":     dose.Float64,
-		"Threshold":     med.ReorderThresholdDays,
-		"Notes":         med.Notes,
+		"Title":       "Edit Medication",
+		"ID":          med.ID,
+		"Name":        med.Name,
+		"PackageSize": pkgSize.Float64,
+		"DailyDose":   dose.Float64,
+		"Threshold":   med.ReorderThresholdDays,
+		"Notes":       med.Notes,
 	})
 }
 
@@ -156,7 +156,7 @@ func (h *MedicationHandler) Edit(w http.ResponseWriter, r *http.Request) {
 	if _, err := h.queries.UpdateMedication(context.Background(), db.UpdateMedicationParams{
 		ID:                   id,
 		Name:                 params.Name,
-		CurrentSupply:        params.CurrentSupply,
+		PackageSize:          params.PackageSize,
 		DailyDose:            params.DailyDose,
 		ReorderThresholdDays: params.ReorderThresholdDays,
 		Notes:                params.Notes,
@@ -175,15 +175,18 @@ func (h *MedicationHandler) UpdateSupply(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	supply, err := strconv.ParseFloat(r.FormValue("supply"), 64)
-	if err != nil || supply < 0 {
-		http.Error(w, "invalid supply value", http.StatusBadRequest)
+	med, err := h.queries.GetMedication(context.Background(), id)
+	if err != nil {
+		http.NotFound(w, r)
 		return
 	}
 
+	pkgSize, _ := med.PackageSize.Float64Value()
+	newSupply := projectedRemaining(med) + pkgSize.Float64
+
 	var pg pgtype.Numeric
-	if err := pg.Scan(strconv.FormatFloat(supply, 'f', -1, 64)); err != nil {
-		http.Error(w, "invalid supply value", http.StatusInternalServerError)
+	if err := pg.Scan(strconv.FormatFloat(newSupply, 'f', -1, 64)); err != nil {
+		http.Error(w, "failed to compute supply", http.StatusInternalServerError)
 		return
 	}
 
@@ -229,10 +232,8 @@ func (h *MedicationHandler) Delete(w http.ResponseWriter, r *http.Request) {
 }
 
 func parseMedicationForm(r *http.Request) (db.CreateMedicationParams, error) {
-	name := r.FormValue("name")
-	supply, err := strconv.ParseFloat(r.FormValue("supply"), 64)
-
-	if err != nil || supply < 0 {
+	pkgSize, err := strconv.ParseFloat(r.FormValue("package_size"), 64)
+	if err != nil || pkgSize <= 0 {
 		return db.CreateMedicationParams{}, strconv.ErrSyntax
 	}
 
@@ -246,9 +247,9 @@ func parseMedicationForm(r *http.Request) (db.CreateMedicationParams, error) {
 		return db.CreateMedicationParams{}, strconv.ErrSyntax
 	}
 
-	var pgSupply, pgDose pgtype.Numeric
+	var pgPkgSize, pgDose pgtype.Numeric
 
-	if err := pgSupply.Scan(strconv.FormatFloat(supply, 'f', -1, 64)); err != nil {
+	if err := pgPkgSize.Scan(strconv.FormatFloat(pkgSize, 'f', -1, 64)); err != nil {
 		return db.CreateMedicationParams{}, err
 	}
 
@@ -257,8 +258,8 @@ func parseMedicationForm(r *http.Request) (db.CreateMedicationParams, error) {
 	}
 
 	return db.CreateMedicationParams{
-		Name:                 name,
-		CurrentSupply:        pgSupply,
+		Name:                 r.FormValue("name"),
+		PackageSize:          pgPkgSize,
 		DailyDose:            pgDose,
 		ReorderThresholdDays: int32(threshold),
 		Notes:                r.FormValue("notes"),

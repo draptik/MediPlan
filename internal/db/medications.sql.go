@@ -12,14 +12,14 @@ import (
 )
 
 const createMedication = `-- name: CreateMedication :one
-INSERT INTO medications (name, current_supply, daily_dose, reorder_threshold_days, notes, last_updated)
-VALUES ($1, $2, $3, $4, $5, now())
-RETURNING id, name, current_supply, daily_dose, reorder_threshold_days, notes, last_updated, ordered_at
+INSERT INTO medications (name, package_size, current_supply, daily_dose, reorder_threshold_days, notes, last_updated)
+VALUES ($1, $2, $2, $3, $4, $5, now())
+RETURNING id, name, current_supply, daily_dose, reorder_threshold_days, notes, last_updated, ordered_at, package_size
 `
 
 type CreateMedicationParams struct {
 	Name                 string         `json:"name"`
-	CurrentSupply        pgtype.Numeric `json:"current_supply"`
+	PackageSize          pgtype.Numeric `json:"package_size"`
 	DailyDose            pgtype.Numeric `json:"daily_dose"`
 	ReorderThresholdDays int32          `json:"reorder_threshold_days"`
 	Notes                string         `json:"notes"`
@@ -28,7 +28,7 @@ type CreateMedicationParams struct {
 func (q *Queries) CreateMedication(ctx context.Context, arg CreateMedicationParams) (Medication, error) {
 	row := q.db.QueryRow(ctx, createMedication,
 		arg.Name,
-		arg.CurrentSupply,
+		arg.PackageSize,
 		arg.DailyDose,
 		arg.ReorderThresholdDays,
 		arg.Notes,
@@ -43,6 +43,7 @@ func (q *Queries) CreateMedication(ctx context.Context, arg CreateMedicationPara
 		&i.Notes,
 		&i.LastUpdated,
 		&i.OrderedAt,
+		&i.PackageSize,
 	)
 	return i, err
 }
@@ -57,7 +58,7 @@ func (q *Queries) DeleteMedication(ctx context.Context, id int64) error {
 }
 
 const getMedication = `-- name: GetMedication :one
-SELECT id, name, current_supply, daily_dose, reorder_threshold_days, notes, last_updated, ordered_at FROM medications WHERE id = $1
+SELECT id, name, current_supply, daily_dose, reorder_threshold_days, notes, last_updated, ordered_at, package_size FROM medications WHERE id = $1
 `
 
 func (q *Queries) GetMedication(ctx context.Context, id int64) (Medication, error) {
@@ -72,12 +73,13 @@ func (q *Queries) GetMedication(ctx context.Context, id int64) (Medication, erro
 		&i.Notes,
 		&i.LastUpdated,
 		&i.OrderedAt,
+		&i.PackageSize,
 	)
 	return i, err
 }
 
 const listMedications = `-- name: ListMedications :many
-SELECT id, name, current_supply, daily_dose, reorder_threshold_days, notes, last_updated, ordered_at FROM medications ORDER BY name
+SELECT id, name, current_supply, daily_dose, reorder_threshold_days, notes, last_updated, ordered_at, package_size FROM medications ORDER BY name
 `
 
 func (q *Queries) ListMedications(ctx context.Context) ([]Medication, error) {
@@ -98,6 +100,7 @@ func (q *Queries) ListMedications(ctx context.Context) ([]Medication, error) {
 			&i.Notes,
 			&i.LastUpdated,
 			&i.OrderedAt,
+			&i.PackageSize,
 		); err != nil {
 			return nil, err
 		}
@@ -113,7 +116,7 @@ const markOrdered = `-- name: MarkOrdered :one
 UPDATE medications
 SET ordered_at = now()
 WHERE id = $1
-RETURNING id, name, current_supply, daily_dose, reorder_threshold_days, notes, last_updated, ordered_at
+RETURNING id, name, current_supply, daily_dose, reorder_threshold_days, notes, last_updated, ordered_at, package_size
 `
 
 func (q *Queries) MarkOrdered(ctx context.Context, id int64) (Medication, error) {
@@ -128,6 +131,7 @@ func (q *Queries) MarkOrdered(ctx context.Context, id int64) (Medication, error)
 		&i.Notes,
 		&i.LastUpdated,
 		&i.OrderedAt,
+		&i.PackageSize,
 	)
 	return i, err
 }
@@ -135,18 +139,18 @@ func (q *Queries) MarkOrdered(ctx context.Context, id int64) (Medication, error)
 const updateMedication = `-- name: UpdateMedication :one
 UPDATE medications
 SET name                   = $2,
-    current_supply         = $3,
+    package_size           = $3,
     daily_dose             = $4,
     reorder_threshold_days = $5,
     notes                  = $6
 WHERE id = $1
-RETURNING id, name, current_supply, daily_dose, reorder_threshold_days, notes, last_updated, ordered_at
+RETURNING id, name, current_supply, daily_dose, reorder_threshold_days, notes, last_updated, ordered_at, package_size
 `
 
 type UpdateMedicationParams struct {
 	ID                   int64          `json:"id"`
 	Name                 string         `json:"name"`
-	CurrentSupply        pgtype.Numeric `json:"current_supply"`
+	PackageSize          pgtype.Numeric `json:"package_size"`
 	DailyDose            pgtype.Numeric `json:"daily_dose"`
 	ReorderThresholdDays int32          `json:"reorder_threshold_days"`
 	Notes                string         `json:"notes"`
@@ -156,7 +160,7 @@ func (q *Queries) UpdateMedication(ctx context.Context, arg UpdateMedicationPara
 	row := q.db.QueryRow(ctx, updateMedication,
 		arg.ID,
 		arg.Name,
-		arg.CurrentSupply,
+		arg.PackageSize,
 		arg.DailyDose,
 		arg.ReorderThresholdDays,
 		arg.Notes,
@@ -171,6 +175,7 @@ func (q *Queries) UpdateMedication(ctx context.Context, arg UpdateMedicationPara
 		&i.Notes,
 		&i.LastUpdated,
 		&i.OrderedAt,
+		&i.PackageSize,
 	)
 	return i, err
 }
@@ -181,7 +186,7 @@ SET current_supply = $2,
     last_updated   = now(),
     ordered_at     = NULL
 WHERE id = $1
-RETURNING id, name, current_supply, daily_dose, reorder_threshold_days, notes, last_updated, ordered_at
+RETURNING id, name, current_supply, daily_dose, reorder_threshold_days, notes, last_updated, ordered_at, package_size
 `
 
 type UpdateSupplyParams struct {
@@ -201,6 +206,7 @@ func (q *Queries) UpdateSupply(ctx context.Context, arg UpdateSupplyParams) (Med
 		&i.Notes,
 		&i.LastUpdated,
 		&i.OrderedAt,
+		&i.PackageSize,
 	)
 	return i, err
 }

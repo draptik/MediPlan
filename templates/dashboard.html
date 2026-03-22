@@ -43,8 +43,7 @@
                 <button type="submit"{{if .Snoozed}} disabled{{end}}>Ordered</button>
             </form> |
             <form method="POST" action="/medications/{{.ID}}/supply" style="display:inline;">
-                <input type="number" name="supply" min="0" step="0.5" style="width:5rem;" required>
-                <button type="submit">Update supply</button>
+                <button type="submit">Refill (+{{.PackageSize}} units)</button>
             </form> |
             <form method="POST" action="/medications/{{.ID}}/delete" style="display:inline;"
                   onsubmit="return confirm('Delete {{.Name}}?')">

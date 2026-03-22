@@ -17,4 +17,5 @@ type Medication struct {
 	Notes                string             `json:"notes"`
 	LastUpdated          pgtype.Timestamptz `json:"last_updated"`
 	OrderedAt            pgtype.Timestamptz `json:"ordered_at"`
+	PackageSize          pgtype.Numeric     `json:"package_size"`
 }
