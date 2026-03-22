@@ -1,0 +1,21 @@
+{{template "base.html" .}}
+
+{{define "content"}}
+<h1>MediPlan</h1>
+{{if .Error}}
+<p class="error">{{.Error}}</p>
+{{end}}
+<form method="POST" action="/login">
+    <div>
+        <label for="username">Username</label><br>
+        <input type="text" id="username" name="username" required autofocus>
+    </div>
+    <div style="margin-top: 0.5rem;">
+        <label for="password">Password</label><br>
+        <input type="password" id="password" name="password" required>
+    </div>
+    <div style="margin-top: 1rem;">
+        <button type="submit">Log in</button>
+    </div>
+</form>
+{{end}}
