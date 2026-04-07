@@ -5,17 +5,18 @@ import (
 )
 
 type Config struct {
-	DatabaseURL     string
-	AdminUser       string
-	AdminPass       string
-	SessionSecret   string
-	SMTPHost        string
-	SMTPPort        string
-	SMTPUser        string
-	SMTPPass        string
-	NotifyEmail     string
-	AppURL          string
-	Timezone        string
+	DatabaseURL   string
+	AdminUser     string
+	AdminPass     string
+	SessionSecret string
+	SMTPHost      string
+	SMTPPort      string
+	SMTPUser      string
+	SMTPPass      string
+	NotifyEmail   string
+	AppURL        string
+	Timezone      string
+	DebugMode     bool
 }
 
 func Load() *Config {
@@ -31,6 +32,7 @@ func Load() *Config {
 		NotifyEmail:   mustEnv("NOTIFY_EMAIL"),
 		AppURL:        getEnv("APP_URL", "http://localhost:8080"),
 		Timezone:      getEnv("TIMEZONE", "Europe/Berlin"),
+		DebugMode:     getEnv("DEBUG_MODE", "") == "true",
 	}
 }
 

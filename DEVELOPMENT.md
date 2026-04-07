@@ -80,6 +80,30 @@ This sets up a pre-commit hook that runs on every commit:
 - `golangci-lint` — comprehensive linting (see `.golangci-lint.yml`)
 - `markdownlint-cli2` — markdown linting (see `.markdownlint-cli2.yaml`)
 
+## Gmail SMTP setup
+
+MediPlan sends reminder emails via Gmail SMTP using an App Password.
+Your regular Gmail password will not work — App Passwords are required.
+
+**Prerequisites:** 2-Factor Authentication must be enabled on the Google account.
+
+**Steps:**
+
+1. Go to <https://myaccount.google.com> → Security → 2-Step Verification → **App passwords**
+2. Enter a name (e.g. "MediPlan") and click **Create**
+3. Copy the 16-character password Google shows (it is only displayed once)
+4. In `.env`, set:
+
+```bash
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=you@gmail.com
+SMTP_PASS=xxxxxxxxxxxxxxxx   # 16 chars, no spaces
+NOTIFY_EMAIL=you@gmail.com   # can be the same address
+```
+
+The sending address (`SMTP_USER`) and receiving address (`NOTIFY_EMAIL`) can be the same Gmail account.
+
 ## Running locally
 
 ### Option 1 — Docker Compose (full stack)
@@ -131,6 +155,10 @@ To regenerate sqlc code after modifying queries in `db/queries/`:
 ```bash
 sqlc generate
 ```
+
+## Debug features
+
+Set `DEBUG_MODE=true` in `.env` to enable a "Send reminder email" button on the dashboard. This triggers the reminder email immediately without waiting for the scheduled cron job. Never enable this in production.
 
 ## CI
 
