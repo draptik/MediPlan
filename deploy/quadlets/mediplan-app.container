@@ -1,0 +1,20 @@
+[Unit]
+Description=MediPlan App
+After=mediplan-db.service
+
+[Container]
+Image=ghcr.io/draptik/mediplan:latest
+ContainerName=mediplan-app
+Network=mediplan.network
+
+PublishPort=8080:8080
+
+# Secrets — create this file on the VM, never commit it
+# See deploy/README.md for required variables
+EnvironmentFile=%h/mediplan/env
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target
