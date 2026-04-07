@@ -2,73 +2,157 @@
 
 MediPlan runs as a rootless Podman service managed by systemd via [Quadlets](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html).
 
-## Prerequisites
+## Fresh VM Setup (step-by-step)
 
-On the Proxmox VM:
+Tested on CentOS Stream 10 with Podman 5.x.
 
-- Podman ≥ 4.4 (Quadlet support was added in 4.4)
-- systemd user session enabled for your user (`loginctl enable-linger <user>`)
+### 1. System updates and prerequisites
 
 ```bash
-# Verify Podman version
-podman --version
-
-# Enable linger so services start without an active login session
-loginctl enable-linger $(whoami)
+sudo dnf update -y
+sudo reboot
 ```
 
-## First-time Setup
+After reboot:
 
-### 1. Copy Quadlet files
+```bash
+# Verify Podman version (need ≥ 4.4)
+podman --version
+
+# Install QEMU guest agent (enables clean shutdown/snapshot from Proxmox)
+sudo dnf install -y qemu-guest-agent
+sudo systemctl enable --now qemu-guest-agent
+
+# Set timezone
+sudo timedatectl set-timezone Europe/Berlin
+```
+
+### 2. Enable linger
+
+Required so systemd user services start on boot without an active login session:
+
+```bash
+loginctl enable-linger $(whoami)
+
+# Verify
+loginctl show-user $(whoami) | grep Linger
+# Linger=yes
+```
+
+### 3. Open firewall port
+
+CentOS Stream 10 blocks all ports by default:
+
+```bash
+sudo firewall-cmd --permanent --add-port=8080/tcp
+sudo firewall-cmd --reload
+```
+
+### 4. Copy Quadlet files
+
+From your local machine:
+
+```bash
+scp deploy/quadlets/* <user>@<vm-ip>:~/.config/containers/systemd/
+```
+
+Or on the VM directly after cloning the repo:
 
 ```bash
 mkdir -p ~/.config/containers/systemd
 cp deploy/quadlets/* ~/.config/containers/systemd/
 ```
 
-### 2. Create the env file
+### 5. Verify Quadlet generator output
 
-Create `~/mediplan/env` on the VM — **never commit this file**.
+Before starting anything, confirm all four units generate cleanly:
+
+```bash
+mkdir -p /tmp/quadlet-test
+/usr/lib/systemd/user-generators/podman-user-generator /tmp/quadlet-test /tmp/quadlet-test /tmp/quadlet-test
+ls /tmp/quadlet-test/
+```
+
+Expected output (no errors, four units):
+
+```text
+default.target.wants  mediplan-app.service  mediplan-db.service
+mediplan-network.service  mediplan-postgres-volume.service
+```
+
+If you see "requested Quadlet unit not found" errors, check the Troubleshooting section below.
+
+### 6. Create the env file
+
+**On the VM** — never commit this file:
 
 ```bash
 mkdir -p ~/mediplan
-cp .env.example ~/mediplan/env
-$EDITOR ~/mediplan/env   # fill in real values
 ```
 
-Required variables (see `.env.example` for the full list):
+Copy `.env.example` from the repo to the VM (e.g. via `scp`), then edit it:
+
+```bash
+scp .env.example <user>@<vm-ip>:~/mediplan/env
+```
+
+On the VM:
+
+```bash
+nano ~/mediplan/env
+```
+
+Key values to set correctly:
 
 ```text
 DATABASE_URL=postgres://mediplan:mediplan@mediplan-db:5432/mediplan?sslmode=disable
-ADMIN_USER=...
-ADMIN_PASS=...
-SESSION_SECRET=...
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_USER=...
-SMTP_PASS=...
-NOTIFY_EMAIL=...
-APP_URL=...
-TIMEZONE=Europe/Berlin
+SESSION_SECRET=<output of: openssl rand -base64 32>
 ```
 
-### 3. Authenticate with GHCR
+Watch out for trailing whitespace — especially after `sslmode=disable`. See Troubleshooting below.
 
-The app image is hosted on GitHub Container Registry (private). Log in once:
+### 7. Authenticate with GHCR
+
+Use a GitHub **classic** Personal Access Token with `read:packages` scope (fine-grained tokens do not support GHCR):
 
 ```bash
 podman login ghcr.io
-# username: your GitHub username
-# password: a GitHub personal access token with read:packages scope
+# username: draptik
+# password: <classic PAT with read:packages>
 ```
 
-### 4. Start services
+### 8. Start services
 
 ```bash
 systemctl --user daemon-reload
-systemctl --user enable --now mediplan-db
-systemctl --user enable --now mediplan-app
+systemctl --user start mediplan-db
+systemctl --user start mediplan-app
 ```
+
+Note: use `start`, not `enable --now` — generated Quadlet units cannot be enabled directly.
+
+### 9. Verify
+
+```bash
+systemctl --user status mediplan-app
+```
+
+Then open `http://<vm-hostname>:8080` in a browser.
+
+### 10. Test auto-start after reboot
+
+```bash
+sudo reboot
+```
+
+After the VM comes back:
+
+```bash
+systemctl --user status mediplan-app
+systemctl --user status mediplan-db
+```
+
+Both should show `active (running)` without any manual intervention.
 
 ## Updating
 
