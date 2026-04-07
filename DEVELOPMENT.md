@@ -106,33 +106,22 @@ The sending address (`SMTP_USER`) and receiving address (`NOTIFY_EMAIL`) can be 
 
 ## Running locally
 
-### Option 1 — Docker Compose (full stack)
-
-The intended way to run the app in production (Proxmox VM):
+Start PostgreSQL with host networking using the helper script:
 
 ```bash
-cp .env.example .env
-docker compose up --build
+./_start-db.sh
 ```
 
-### Option 2 — Local Go server + Docker database (development)
-
-On some systems (e.g. kernels where `veth` is not a loadable module),
-`docker compose` networking fails. Use host networking for the database instead:
+Then copy and adjust `.env` (use `localhost` instead of `db`):
 
 ```bash
-# Start PostgreSQL with host networking
-docker run -d --name mediplan-db --network=host \
-  -e POSTGRES_USER=mediplan \
-  -e POSTGRES_PASSWORD=mediplan \
-  -e POSTGRES_DB=mediplan \
-  postgres:17-alpine
-
-# Copy and adjust .env (use localhost instead of db)
 cp .env.example .env
 sed -i 's|@db:5432|@localhost:5432|' .env
+```
 
-# Run the server (migrations run automatically)
+Run the server (migrations run automatically on startup):
+
+```bash
 go run ./cmd/server
 ```
 

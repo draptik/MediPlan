@@ -62,9 +62,10 @@ Each medication record contains:
 
 ## Deployment
 
-- Docker Compose: two containers (`app` + `db`)
-- Hosted on a Proxmox VM
+- Rootless Podman Quadlets: two containers (`app` + `db`) managed by systemd
+- Hosted on a Proxmox VM (CentOS Stream 10)
 - Internal network only; external access via WireGuard
+- Container image published to GHCR on every merge to `main`
 - Timezone: `Europe/Berlin`
 
 ## Auth
