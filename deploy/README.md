@@ -79,6 +79,93 @@ podman pull ghcr.io/draptik/mediplan:latest
 systemctl --user restart mediplan-app
 ```
 
+## Troubleshooting / Known Gotchas
+
+Issues encountered during the first VM setup, documented to save time on future deployments.
+
+### Firewall blocks port 8080
+
+CentOS Stream 10 runs `firewalld` with a restrictive default policy. The app starts and appears healthy but is unreachable in the browser until you open the port:
+
+```bash
+sudo firewall-cmd --permanent --add-port=8080/tcp
+sudo firewall-cmd --reload
+```
+
+### Generated Quadlet units cannot be `enable`d
+
+`systemctl --user enable --now mediplan-db` fails with:
+
+```text
+Failed to enable unit: Unit ... is transient or generated
+```
+
+Quadlet-generated units are already wired to `default.target` via `WantedBy=default.target` in the `[Install]` section. Use `start` instead:
+
+```bash
+systemctl --user start mediplan-db
+systemctl --user start mediplan-app
+```
+
+They will auto-start on boot without needing to be explicitly enabled.
+
+### Quadlet network file name must match the Network= reference
+
+The `.container` files reference `Network=mediplan.network`. The network Quadlet file must be named exactly `mediplan.network` — not `mediplan-network.network`. A mismatch causes the generator to fail silently with "requested Quadlet unit not found".
+
+Verify the generator output before starting services:
+
+```bash
+mkdir -p /tmp/quadlet-test
+/usr/lib/systemd/user-generators/podman-user-generator /tmp/quadlet-test /tmp/quadlet-test /tmp/quadlet-test
+ls /tmp/quadlet-test/
+```
+
+All four units (`mediplan-app.service`, `mediplan-db.service`, `mediplan-network.service`, `mediplan-postgres-volume.service`) should appear with no error output.
+
+### `systemctl --user enable --now` requires an active user session at boot
+
+Without `loginctl enable-linger`, systemd user services only run while a user is logged in. Enable linger once:
+
+```bash
+loginctl enable-linger $(whoami)
+```
+
+Verify:
+
+```bash
+loginctl show-user $(whoami) | grep Linger
+# Linger=yes
+```
+
+### Env file path is exact — typos will silently break things
+
+The Quadlet `EnvironmentFile=%h/mediplan/env` expands to `~/mediplan/env`. If the directory is named differently (e.g. `~/mediaplan/`), the container will fail to start. Double-check:
+
+```bash
+ls ~/mediplan/env
+```
+
+### Trailing whitespace in DATABASE_URL breaks the SSL mode
+
+If `DATABASE_URL` contains a trailing space after `disable` (e.g. `sslmode=disable` followed by a space), PostgreSQL rejects the connection with:
+
+```text
+unsupported sslmode "disable "; only "require" (default), "verify-full", "verify-ca", and "disable" supported
+```
+
+Open `~/mediplan/env` and ensure `sslmode=disable` has no trailing space.
+
+### GHCR requires authentication for private images
+
+`podman pull ghcr.io/draptik/mediplan:latest` requires a GitHub Personal Access Token (classic) with `read:packages` scope. Fine-grained tokens do not support GHCR. Log in once per session:
+
+```bash
+podman login ghcr.io
+```
+
+Note: credentials may not persist across reboots. Consider making the GHCR package public (the source repo can remain private) to avoid needing authentication for pulls.
+
 ## Useful Commands
 
 ```bash
