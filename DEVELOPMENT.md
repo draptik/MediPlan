@@ -4,7 +4,7 @@
 
 ### Go
 
-Install Go 1.21 or later. On Arch Linux:
+Install Go 1.26 or later. On Arch Linux:
 
 ```bash
 sudo pacman -S go
@@ -20,11 +20,12 @@ go version
 
 ### Go tools
 
-Install lefthook (git hook manager), golangci-lint (linter), golang-migrate (database migrations), and sqlc (SQL code generation):
+Install lefthook (git hook manager), golangci-lint (linter), govulncheck (vulnerability scanner), golang-migrate (database migrations), and sqlc (SQL code generation):
 
 ```bash
 go install github.com/evilmartians/lefthook@latest
 go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
+go install golang.org/x/vuln/cmd/govulncheck@latest
 go install -tags 'postgres' github.com/golang-migrate/migrate/v4/cmd/migrate@latest
 go install github.com/sqlc-dev/sqlc/cmd/sqlc@latest
 ```
@@ -41,6 +42,7 @@ Verify:
 ```bash
 lefthook version
 golangci-lint version
+govulncheck -version
 migrate --version
 sqlc version
 ```
@@ -142,6 +144,12 @@ gofmt -w ./...
 
 # Vet
 go vet ./...
+
+# Test
+go test ./...
+
+# Vulnerability check
+govulncheck ./...
 
 # Lint
 golangci-lint run
