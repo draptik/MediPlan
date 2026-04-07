@@ -11,6 +11,14 @@
 <h2>Medications</h2>
 <p><a href="/medications/add">+ Add medication</a></p>
 
+{{if .DebugMode}}
+<form method="POST" action="/debug/send-reminder" style="display:inline;">
+    <button type="submit" style="background:#f0ad4e; border:1px solid #d48a00; padding:0.3rem 0.7rem;">
+        ⚠ Send reminder email (debug)
+    </button>
+</form>
+{{end}}
+
 {{if not .Medications}}
 <p>No medications yet. <a href="/medications/add">Add one</a>.</p>
 {{else}}

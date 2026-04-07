@@ -14,11 +14,12 @@ import (
 
 
 type MedicationHandler struct {
-	queries *db.Queries
+	queries   *db.Queries
+	debugMode bool
 }
 
-func NewMedicationHandler(queries *db.Queries) *MedicationHandler {
-	return &MedicationHandler{queries: queries}
+func NewMedicationHandler(queries *db.Queries, debugMode bool) *MedicationHandler {
+	return &MedicationHandler{queries: queries, debugMode: debugMode}
 }
 
 type MedicationView struct {
@@ -67,6 +68,7 @@ func (h *MedicationHandler) Dashboard(w http.ResponseWriter, r *http.Request) {
 
 	render(w, "dashboard", map[string]any{
 		"Medications": views,
+		"DebugMode":   h.debugMode,
 	})
 }
 

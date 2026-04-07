@@ -35,7 +35,8 @@ func main() {
 	queries := db.New(pool)
 
 	authHandler := handlers.NewAuthHandler(cfg.AdminUser, cfg.AdminPass, cfg.SessionSecret)
-	medHandler := handlers.NewMedicationHandler(queries)
+	medHandler := handlers.NewMedicationHandler(queries, cfg.DebugMode)
+	debugHandler := handlers.NewDebugHandler(cfg, queries)
 
 	r := chi.NewRouter()
 	r.Use(chimiddleware.Logger)
@@ -57,6 +58,10 @@ func main() {
 		r.Post("/medications/{id}/supply", medHandler.UpdateSupply)
 		r.Post("/medications/{id}/ordered", medHandler.MarkOrdered)
 		r.Post("/medications/{id}/delete", medHandler.Delete)
+
+		if cfg.DebugMode {
+			r.Post("/debug/send-reminder", debugHandler.SendReminder)
+		}
 	})
 
 	log.Println("starting server on :8080")
