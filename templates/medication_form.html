@@ -26,12 +26,18 @@
     </div>
     <div style="margin-top:0.5rem;">
         <label for="dose">Daily dose (units/day)</label><br>
-        <input type="number" id="dose" name="dose" value="{{.DailyDose}}" min="0.01" step="0.01" required>
+        <input type="number" id="dose" name="dose" value="{{.DailyDose}}" min="1" step="1" required>
     </div>
     <div style="margin-top:0.5rem;">
         <label for="threshold">Reorder threshold (days)</label><br>
         <input type="number" id="threshold" name="threshold" value="{{if .Threshold}}{{.Threshold}}{{else}}7{{end}}" min="1" required>
     </div>
+    {{if .ID}}
+    <div style="margin-top:0.5rem;">
+        <label for="current_supply">Current supply (units)</label><br>
+        <input type="number" id="current_supply" name="current_supply" value="{{.CurrentSupply}}" min="0" step="1" required>
+    </div>
+    {{end}}
     <div style="margin-top:0.5rem;">
         <label for="notes">Notes (optional)</label><br>
         <input type="text" id="notes" name="notes" value="{{.Notes}}" style="width:20rem;">
