@@ -24,11 +24,12 @@ func NewMedicationHandler(queries *db.Queries) *MedicationHandler {
 
 type MedicationView struct {
 	db.Medication
-	DaysRemaining    float64
-	UnitsRemaining   float64
-	PackageSizeFloat float64
-	Status           string // "ok", "warning", "critical"
-	Snoozed          bool
+	DaysRemaining      float64
+	UnitsRemaining     float64
+	PackageSizeFloat   float64
+	CurrentSupplyFloat float64
+	Status             string // "ok", "warning", "critical"
+	Snoozed            bool
 }
 
 
@@ -37,17 +38,19 @@ func toView(m db.Medication) MedicationView {
 	dose, _ := m.DailyDose.Float64Value()
 	days := daysFromUnits(units, dose.Float64)
 	pkgSize, _ := m.PackageSize.Float64Value()
+	currentSupply, _ := m.CurrentSupply.Float64Value()
 
 	snoozed := m.OrderedAt.Valid &&
 		time.Since(m.OrderedAt.Time) < 7*24*time.Hour
 
 	return MedicationView{
-		Medication:       m,
-		DaysRemaining:    math.Round(days*10) / 10,
-		UnitsRemaining:   math.Round(units*10) / 10,
-		PackageSizeFloat: pkgSize.Float64,
-		Status:           medicationStatus(days, m.ReorderThresholdDays),
-		Snoozed:          snoozed,
+		Medication:         m,
+		DaysRemaining:      math.Round(days*10) / 10,
+		UnitsRemaining:     math.Round(units*10) / 10,
+		PackageSizeFloat:   pkgSize.Float64,
+		CurrentSupplyFloat: currentSupply.Float64,
+		Status:             medicationStatus(days, m.ReorderThresholdDays),
+		Snoozed:            snoozed,
 	}
 }
 
@@ -108,15 +111,17 @@ func (h *MedicationHandler) EditPage(w http.ResponseWriter, r *http.Request) {
 
 	pkgSize, _ := med.PackageSize.Float64Value()
 	dose, _ := med.DailyDose.Float64Value()
+	supply, _ := med.CurrentSupply.Float64Value()
 
 	render(w, "medication_form", map[string]any{
-		"Title":       "Edit Medication",
-		"ID":          med.ID,
-		"Name":        med.Name,
-		"PackageSize": pkgSize.Float64,
-		"DailyDose":   dose.Float64,
-		"Threshold":   med.ReorderThresholdDays,
-		"Notes":       med.Notes,
+		"Title":         "Edit Medication",
+		"ID":            med.ID,
+		"Name":          med.Name,
+		"PackageSize":   pkgSize.Float64,
+		"DailyDose":     dose.Float64,
+		"Threshold":     med.ReorderThresholdDays,
+		"Notes":         med.Notes,
+		"CurrentSupply": supply.Float64,
 	})
 }
 
@@ -127,7 +132,7 @@ func (h *MedicationHandler) Edit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	params, err := parseMedicationForm(r)
+	params, supplyVal, err := parseMedicationEditForm(r)
 	if err != nil {
 		render(w, "medication_form", map[string]any{
 			"Title": "Edit Medication",
@@ -147,6 +152,14 @@ func (h *MedicationHandler) Edit(w http.ResponseWriter, r *http.Request) {
 		Notes:                params.Notes,
 	}); err != nil {
 		http.Error(w, "failed to update medication", http.StatusInternalServerError)
+		return
+	}
+
+	if _, err := h.queries.UpdateSupply(context.Background(), db.UpdateSupplyParams{
+		ID:            id,
+		CurrentSupply: supplyVal,
+	}); err != nil {
+		http.Error(w, "failed to update supply", http.StatusInternalServerError)
 		return
 	}
 
@@ -214,6 +227,25 @@ func (h *MedicationHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	}
 
 	http.Redirect(w, r, "/", http.StatusFound)
+}
+
+func parseMedicationEditForm(r *http.Request) (db.CreateMedicationParams, pgtype.Numeric, error) {
+	params, err := parseMedicationForm(r)
+	if err != nil {
+		return db.CreateMedicationParams{}, pgtype.Numeric{}, err
+	}
+
+	supply, err := strconv.ParseFloat(r.FormValue("current_supply"), 64)
+	if err != nil || supply < 0 {
+		return db.CreateMedicationParams{}, pgtype.Numeric{}, strconv.ErrSyntax
+	}
+
+	var pgSupply pgtype.Numeric
+	if err := pgSupply.Scan(strconv.FormatFloat(supply, 'f', -1, 64)); err != nil {
+		return db.CreateMedicationParams{}, pgtype.Numeric{}, err
+	}
+
+	return params, pgSupply, nil
 }
 
 func parseMedicationForm(r *http.Request) (db.CreateMedicationParams, error) {
