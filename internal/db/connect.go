@@ -23,12 +23,20 @@ func Connect(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {
 	return pool, nil
 }
 
-func RunMigrations(databaseURL string) error {
+func RunMigrations(databaseURL string) (err error) {
 	m, err := migrate.New("file://migrations", databaseURL)
 	if err != nil {
 		return fmt.Errorf("create migrator: %w", err)
 	}
-	defer m.Close()
+	defer func() {
+		sourceErr, dbErr := m.Close()
+		if sourceErr != nil {
+			err = fmt.Errorf("close migration source: %w", sourceErr)
+		}
+		if dbErr != nil {
+			err = fmt.Errorf("close migration db: %w", dbErr)
+		}
+	}()
 
 	if err := m.Up(); err != nil && err != migrate.ErrNoChange {
 		return fmt.Errorf("run migrations: %w", err)
