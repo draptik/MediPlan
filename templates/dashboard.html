@@ -33,7 +33,7 @@
             <strong>{{.Name}}</strong>
             {{if .Notes}}<br><small style="color:#666;">{{.Notes}}</small>{{end}}
         </td>
-        <td style="text-align:right; padding:0.5rem;">{{.CurrentSupplyFloat}}</td>
+        <td style="text-align:right; padding:0.5rem;">{{.CurrentSupply}}</td>
         <td style="text-align:right; padding:0.5rem;">{{.UnitsRemaining}}</td>
         <td style="text-align:right; padding:0.5rem;">{{.DaysRemaining}}</td>
         <td style="text-align:right; padding:0.5rem;">{{.ReorderThresholdDays}}</td>
@@ -47,7 +47,7 @@
                 <button type="submit"{{if .Snoozed}} disabled{{end}}>Ordered</button>
             </form> |
             <form method="POST" action="/medications/{{.ID}}/supply" style="display:inline;">
-                <button type="submit">Refill (+{{.PackageSizeFloat}} units)</button>
+                <button type="submit">Refill (+{{.PackageSize}} units)</button>
             </form> |
             <form method="POST" action="/medications/{{.ID}}/delete" style="display:inline;"
                   onsubmit="return confirm('Delete {{.Name}}?')">

@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"math"
 	"strconv"
 	"testing"
 	"time"
@@ -13,9 +12,9 @@ import (
 
 // --- helpers ---
 
-func numericOf(v float64) pgtype.Numeric {
+func numericOf(v int) pgtype.Numeric {
 	var n pgtype.Numeric
-	if err := n.Scan(strconv.FormatFloat(v, 'f', -1, 64)); err != nil {
+	if err := n.Scan(strconv.Itoa(v)); err != nil {
 		panic(err)
 	}
 
@@ -26,7 +25,7 @@ func timestampOf(t time.Time) pgtype.Timestamptz {
 	return pgtype.Timestamptz{Time: t, Valid: true}
 }
 
-func medication(supply, pkgSize, dose float64, thresholdDays int32, lastUpdated time.Time) db.Medication {
+func medication(supply, pkgSize, dose int, thresholdDays int32, lastUpdated time.Time) db.Medication {
 	return db.Medication{
 		CurrentSupply:        numericOf(supply),
 		PackageSize:          numericOf(pkgSize),
@@ -38,32 +37,38 @@ func medication(supply, pkgSize, dose float64, thresholdDays int32, lastUpdated 
 
 var baseTime = time.Date(2026, 1, 1, 8, 0, 0, 0, time.UTC)
 
+// daysAgo returns a time exactly N whole days before baseTime,
+// with a different time-of-day to verify we only count whole days.
+func daysAgo(n int) time.Time {
+	return baseTime.AddDate(0, 0, -n).Add(3 * time.Hour) // +3h offset: should not affect day count
+}
+
 // --- unitsRemaining ---
 
 func TestUnitsRemaining(t *testing.T) {
 	tests := []struct {
 		name        string
-		supply      float64
-		dose        float64
-		elapsedDays float64
-		want        float64
+		supply      int
+		dose        int
+		elapsedDays int
+		want        int
 	}{
 		{"no time elapsed", 100, 1, 0, 100},
 		{"one day elapsed, dose 1", 100, 1, 1, 99},
 		{"one day elapsed, dose 2", 100, 2, 1, 98},
-		{"half day elapsed, dose 2", 100, 2, 0.5, 99},
+		{"two days elapsed, dose 3", 30, 3, 2, 24},
 		{"exactly depleted", 7, 1, 7, 0},
 		{"overdepleted floors at zero", 5, 1, 10, 0},
+		{"time-of-day offset does not affect day count", 30, 1, 1, 29},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			lastUpdated := baseTime.Add(-time.Duration(tt.elapsedDays * float64(24*time.Hour)))
-			m := medication(tt.supply, tt.supply, tt.dose, 7, lastUpdated)
+			m := medication(tt.supply, tt.supply, tt.dose, 7, daysAgo(tt.elapsedDays))
 			got := unitsRemaining(m, baseTime)
 
 			if got != tt.want {
-				t.Errorf("unitsRemaining = %v, want %v", got, tt.want)
+				t.Errorf("unitsRemaining = %d, want %d", got, tt.want)
 			}
 		})
 	}
@@ -74,13 +79,13 @@ func TestUnitsRemaining(t *testing.T) {
 func TestDaysFromUnits(t *testing.T) {
 	tests := []struct {
 		name      string
-		units     float64
-		dailyDose float64
-		want      float64
+		units     int
+		dailyDose int
+		want      int
 	}{
-		{"dose 1", 100, 1, 100},
-		{"dose 2", 100, 2, 50},
-		{"dose 0.5", 100, 0.5, 200},
+		{"dose 1", 30, 1, 30},
+		{"dose 2", 30, 2, 15},
+		{"dose 3, rounds down", 10, 3, 3},
 		{"zero dose returns zero", 100, 0, 0},
 		{"zero units", 0, 1, 0},
 	}
@@ -89,7 +94,7 @@ func TestDaysFromUnits(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			got := daysFromUnits(tt.units, tt.dailyDose)
 			if got != tt.want {
-				t.Errorf("daysFromUnits(%v, %v) = %v, want %v", tt.units, tt.dailyDose, got, tt.want)
+				t.Errorf("daysFromUnits(%d, %d) = %d, want %d", tt.units, tt.dailyDose, got, tt.want)
 			}
 		})
 	}
@@ -100,7 +105,7 @@ func TestDaysFromUnits(t *testing.T) {
 func TestMedicationStatus(t *testing.T) {
 	tests := []struct {
 		name      string
-		days      float64
+		days      int
 		threshold int32
 		want      string
 	}{
@@ -115,94 +120,81 @@ func TestMedicationStatus(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			got := medicationStatus(tt.days, tt.threshold)
 			if got != tt.want {
-				t.Errorf("medicationStatus(%v, %v) = %q, want %q", tt.days, tt.threshold, got, tt.want)
+				t.Errorf("medicationStatus(%d, %d) = %q, want %q", tt.days, tt.threshold, got, tt.want)
 			}
 		})
 	}
 }
 
-// --- toView (end-to-end display logic) ---
+// --- unitsRemaining + daysFromUnits + medicationStatus combined ---
 
-func TestToView(t *testing.T) {
+func TestCurrentSupplyCalculation(t *testing.T) {
 	tests := []struct {
-		name          string
-		supply        float64
-		pkgSize       float64
-		dose          float64
-		threshold     int32
-		elapsedDays   float64
-		wantUnits     float64
-		wantDays      float64
-		wantStatus    string
-		wantPkgSize   float64
+		name        string
+		supply      int
+		dose        int
+		threshold   int32
+		elapsedDays int
+		wantUnits   int
+		wantDays    int
+		wantStatus  string
 	}{
 		{
-			name: "fresh medication, dose 1",
-			supply: 30, pkgSize: 30, dose: 1, threshold: 7, elapsedDays: 0,
-			wantUnits: 30, wantDays: 30, wantStatus: "ok", wantPkgSize: 30,
+			name: "fresh stock, no consumption",
+			supply: 30, dose: 1, threshold: 7, elapsedDays: 0,
+			wantUnits: 30, wantDays: 30, wantStatus: "ok",
 		},
 		{
-			name: "fresh medication, dose 2",
-			supply: 100, pkgSize: 100, dose: 2, threshold: 7, elapsedDays: 0,
-			wantUnits: 100, wantDays: 50, wantStatus: "ok", wantPkgSize: 100,
+			name: "after one day",
+			supply: 30, dose: 1, threshold: 7, elapsedDays: 1,
+			wantUnits: 29, wantDays: 29, wantStatus: "ok",
 		},
 		{
-			name: "one day elapsed, dose 1",
-			supply: 30, pkgSize: 30, dose: 1, threshold: 7, elapsedDays: 1,
-			wantUnits: 29, wantDays: 29, wantStatus: "ok", wantPkgSize: 30,
+			name: "within warning threshold",
+			supply: 10, dose: 1, threshold: 7, elapsedDays: 4,
+			wantUnits: 6, wantDays: 6, wantStatus: "warning",
 		},
 		{
-			name: "within threshold triggers warning",
-			supply: 10, pkgSize: 30, dose: 1, threshold: 7, elapsedDays: 4,
-			wantUnits: 6, wantDays: 6, wantStatus: "warning", wantPkgSize: 30,
+			name: "exactly at threshold boundary",
+			supply: 14, dose: 1, threshold: 7, elapsedDays: 7,
+			wantUnits: 7, wantDays: 7, wantStatus: "warning",
 		},
 		{
 			name: "supply depleted",
-			supply: 5, pkgSize: 30, dose: 1, threshold: 7, elapsedDays: 5,
-			wantUnits: 0, wantDays: 0, wantStatus: "critical", wantPkgSize: 30,
+			supply: 5, dose: 1, threshold: 7, elapsedDays: 5,
+			wantUnits: 0, wantDays: 0, wantStatus: "critical",
 		},
 		{
-			name: "package size differs from supply",
-			supply: 30, pkgSize: 10, dose: 1, threshold: 7, elapsedDays: 0,
-			wantUnits: 30, wantDays: 30, wantStatus: "ok", wantPkgSize: 10,
+			name: "higher dose depletes faster",
+			supply: 30, dose: 3, threshold: 7, elapsedDays: 10,
+			wantUnits: 0, wantDays: 0, wantStatus: "critical",
+		},
+		{
+			name: "time-of-day shift must not change result",
+			supply: 30, dose: 1, threshold: 7, elapsedDays: 1,
+			wantUnits: 29, wantDays: 29, wantStatus: "ok",
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			lastUpdated := baseTime.Add(-time.Duration(tt.elapsedDays * float64(24*time.Hour)))
-			m := medication(tt.supply, tt.pkgSize, tt.dose, tt.threshold, lastUpdated)
+			m := medication(tt.supply, tt.supply, tt.dose, tt.threshold, daysAgo(tt.elapsedDays))
 
-			// inject time to make toView deterministic
 			units := unitsRemaining(m, baseTime)
-			dose, _ := m.DailyDose.Float64Value()
-			days := daysFromUnits(units, dose.Float64)
-			pkgSize, _ := m.PackageSize.Float64Value()
+			days := daysFromUnits(units, tt.dose)
+			status := medicationStatus(days, tt.threshold)
 
-			gotUnits := roundTo1dp(units)
-			gotDays := roundTo1dp(days)
-			gotStatus := medicationStatus(days, m.ReorderThresholdDays)
-			gotPkgSize := pkgSize.Float64
-
-			if gotUnits != tt.wantUnits {
-				t.Errorf("units = %v, want %v", gotUnits, tt.wantUnits)
+			if units != tt.wantUnits {
+				t.Errorf("units = %d, want %d", units, tt.wantUnits)
 			}
 
-			if gotDays != tt.wantDays {
-				t.Errorf("days = %v, want %v", gotDays, tt.wantDays)
+			if days != tt.wantDays {
+				t.Errorf("days = %d, want %d", days, tt.wantDays)
 			}
 
-			if gotStatus != tt.wantStatus {
-				t.Errorf("status = %q, want %q", gotStatus, tt.wantStatus)
-			}
-
-			if gotPkgSize != tt.wantPkgSize {
-				t.Errorf("pkgSize = %v, want %v", gotPkgSize, tt.wantPkgSize)
+			if status != tt.wantStatus {
+				t.Errorf("status = %q, want %q", status, tt.wantStatus)
 			}
 		})
 	}
-}
-
-func roundTo1dp(v float64) float64 {
-	return math.Round(v*10) / 10
 }
