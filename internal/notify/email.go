@@ -53,9 +53,9 @@ func buildBody(items []ReminderItem, appURL string) string {
 
 	for _, item := range items {
 		if item.DaysRemaining <= 0 {
-			sb.WriteString(fmt.Sprintf("  ⚠ %s — OUT OF STOCK (%d units left)\n", item.Name, item.UnitsLeft))
+			fmt.Fprintf(&sb, "  ⚠ %s — OUT OF STOCK (%d units left)\n", item.Name, item.UnitsLeft)
 		} else {
-			sb.WriteString(fmt.Sprintf("  • %s — %d days remaining (%d units)\n", item.Name, item.DaysRemaining, item.UnitsLeft))
+			fmt.Fprintf(&sb, "  • %s — %d days remaining (%d units)\n", item.Name, item.DaysRemaining, item.UnitsLeft)
 		}
 	}
 
