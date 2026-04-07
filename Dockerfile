@@ -18,6 +18,7 @@ WORKDIR /app
 
 COPY --from=builder /mediplan .
 COPY --from=builder /app/templates ./templates
+COPY --from=builder /app/migrations ./migrations
 
 EXPOSE 8080
 
