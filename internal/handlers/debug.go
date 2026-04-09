@@ -21,22 +21,10 @@ func NewDebugHandler(cfg *config.Config, queries *db.Queries) *DebugHandler {
 }
 
 func (h *DebugHandler) SendReminder(w http.ResponseWriter, r *http.Request) {
-	meds, err := h.queries.ListMedications(context.Background())
+	items, err := notify.BuildReminderItems(context.Background(), h.queries)
 	if err != nil {
 		http.Error(w, "failed to load medications", http.StatusInternalServerError)
 		return
-	}
-
-	var items []notify.ReminderItem
-	for _, m := range meds {
-		view := toView(m)
-		if view.DaysRemaining <= int(m.ReorderThresholdDays) {
-			items = append(items, notify.ReminderItem{
-				Name:          m.Name,
-				UnitsLeft:     view.UnitsRemaining,
-				DaysRemaining: view.DaysRemaining,
-			})
-		}
 	}
 
 	if len(items) == 0 {
