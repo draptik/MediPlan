@@ -154,6 +154,42 @@ systemctl --user status mediplan-db
 
 Both should show `active (running)` without any manual intervention.
 
+## Database Backups
+
+Daily `pg_dump` backups are managed by a systemd timer. Dumps are written to `~/mediplan/backups/` and rotated after 7 days. From there, use restic (or your preferred tool) to ship them off-VM.
+
+### Install
+
+```bash
+cp deploy/systemd/mediplan-backup.timer ~/.config/systemd/user/
+cp deploy/systemd/mediplan-backup.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now mediplan-backup.timer
+```
+
+### Verify
+
+```bash
+# Check the timer is scheduled
+systemctl --user list-timers mediplan-backup.timer
+
+# Run a backup immediately (without waiting for midnight)
+systemctl --user start mediplan-backup.service
+
+# Check the result
+ls ~/mediplan/backups/
+```
+
+### Restore
+
+```bash
+# List tables / inspect dump
+pg_restore --list ~/mediplan/backups/mediplan-<date>.dump
+
+# Full restore (drops and recreates all objects)
+podman exec -i mediplan-db pg_restore -U mediplan -d mediplan --clean < ~/mediplan/backups/mediplan-<date>.dump
+```
+
 ## Updating
 
 After a new image is published to GHCR (happens automatically on merge to `main`):
