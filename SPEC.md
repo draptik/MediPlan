@@ -80,3 +80,4 @@ Single-user application. Credentials (username + password) configured via enviro
 - Mobile app (web-only for now)
 - Push notifications (email only)
 - Dose logging / adherence tracking
+- Offsite backup / encrypted archiving (restic or similar — operator responsibility, not part of this project)
