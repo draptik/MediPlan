@@ -10,6 +10,7 @@ import (
 	"github.com/joho/godotenv"
 
 	"github.com/draptik/mediplan/internal/config"
+	medicron "github.com/draptik/mediplan/internal/cron"
 	"github.com/draptik/mediplan/internal/db"
 	"github.com/draptik/mediplan/internal/handlers"
 	"github.com/draptik/mediplan/internal/middleware"
@@ -33,6 +34,9 @@ func main() {
 	defer pool.Close()
 
 	queries := db.New(pool)
+
+	scheduler := medicron.Start(cfg, queries)
+	defer scheduler.Stop()
 
 	authHandler := handlers.NewAuthHandler(cfg.AdminUser, cfg.AdminPass, cfg.SessionSecret)
 	medHandler := handlers.NewMedicationHandler(queries, cfg.DebugMode)
