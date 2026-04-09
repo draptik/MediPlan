@@ -66,6 +66,7 @@ Each medication record contains:
 - Hosted on a Proxmox VM (CentOS Stream 10)
 - Internal network only; external access via WireGuard
 - Container image published to GHCR on every merge to `main`
+- Daily `pg_dump` backup via systemd timer; off-VM archiving handled by restic
 - Timezone: `Europe/Berlin`
 
 ## Auth
