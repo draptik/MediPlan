@@ -1,0 +1,9 @@
+[Unit]
+Description=MediPlan PostgreSQL backup
+Requires=mediplan-db.service
+After=mediplan-db.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'mkdir -p %h/mediplan/backups && podman exec mediplan-db pg_dump -U mediplan -Fc mediplan > %h/mediplan/backups/mediplan-$(date +%%Y%%m%%d).dump'
+ExecStartPost=/bin/sh -c 'find %h/mediplan/backups -name "*.dump" -mtime +7 -delete'
