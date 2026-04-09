@@ -187,7 +187,9 @@ ls ~/mediplan/backups/
 pg_restore --list ~/mediplan/backups/mediplan-<date>.dump
 
 # Full restore (drops and recreates all objects)
-podman exec -i mediplan-db pg_restore -U mediplan -d mediplan --clean < ~/mediplan/backups/mediplan-<date>.dump
+# pg_restore's custom format requires random access — copy the file into the container first
+podman cp ~/mediplan/backups/mediplan-<date>.dump mediplan-db:/tmp/
+podman exec mediplan-db pg_restore -U mediplan -d mediplan --clean /tmp/mediplan-<date>.dump
 ```
 
 ## Updating
