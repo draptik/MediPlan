@@ -79,7 +79,7 @@ func (h *MedicationHandler) AddPage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *MedicationHandler) Add(w http.ResponseWriter, r *http.Request) {
-	params, err := parseMedicationForm(r)
+	params, supplyVal, err := parseMedicationEditForm(r)
 	if err != nil {
 		render(w, "medication_form", map[string]any{
 			"Title": "Add Medication",
@@ -89,8 +89,17 @@ func (h *MedicationHandler) Add(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if _, err := h.queries.CreateMedication(context.Background(), params); err != nil {
+	med, err := h.queries.CreateMedication(context.Background(), params)
+	if err != nil {
 		http.Error(w, "failed to create medication", http.StatusInternalServerError)
+		return
+	}
+
+	if _, err := h.queries.UpdateSupply(context.Background(), db.UpdateSupplyParams{
+		ID:            med.ID,
+		CurrentSupply: supplyVal,
+	}); err != nil {
+		http.Error(w, "failed to set initial supply", http.StatusInternalServerError)
 		return
 	}
 
