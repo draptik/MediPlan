@@ -26,7 +26,6 @@
     <thead>
         <tr>
             <th style="text-align:left; padding:0.5rem; border-bottom:1px solid #ccc;">Name</th>
-            <th style="text-align:right; padding:0.5rem; border-bottom:1px solid #ccc;">Current supply</th>
             <th style="text-align:right; padding:0.5rem; border-bottom:1px solid #ccc;">Units left</th>
             <th style="text-align:right; padding:0.5rem; border-bottom:1px solid #ccc;">Days until reorder</th>
             <th style="text-align:right; padding:0.5rem; border-bottom:1px solid #ccc;">Threshold</th>
@@ -41,7 +40,6 @@
             <strong>{{.Name}}</strong>
             {{if .Notes}}<br><small style="color:#666;">{{.Notes}}</small>{{end}}
         </td>
-        <td style="text-align:right; padding:0.5rem;">{{.CurrentSupply}}</td>
         <td style="text-align:right; padding:0.5rem;">{{.UnitsRemaining}}</td>
         <td style="text-align:right; padding:0.5rem;">{{.DaysRemaining}}</td>
         <td style="text-align:right; padding:0.5rem;">{{.ReorderThresholdDays}}</td>
