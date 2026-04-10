@@ -197,7 +197,7 @@ podman exec mediplan-db pg_restore -U mediplan -d mediplan --clean /tmp/mediplan
 After a new image is published to GHCR (happens automatically on merge to `main`):
 
 ```bash
-podman pull ghcr.io/draptik/mediplan:latest
+podman pull --authfile ~/.config/containers/auth.json ghcr.io/draptik/mediplan:latest
 systemctl --user restart mediplan-app
 ```
 
@@ -280,13 +280,14 @@ Open `~/mediplan/env` and ensure `sslmode=disable` has no trailing space.
 
 ### GHCR requires authentication for private images
 
-`podman pull ghcr.io/draptik/mediplan:latest` requires a GitHub Personal Access Token (classic) with `read:packages` scope. Fine-grained tokens do not support GHCR. Log in once per session:
+Pulling a private GHCR image requires a GitHub **classic** Personal Access Token with both `read:packages` **and** `repo` scope. Fine-grained tokens do not support GHCR. The `repo` scope is required because the package is linked to a private repository.
+
+Always use `--authfile` for both login and pull — without it, credentials are stored in the system keyring which is not accessible on a headless VM:
 
 ```bash
-podman login ghcr.io
+podman login --authfile ~/.config/containers/auth.json ghcr.io
+podman pull --authfile ~/.config/containers/auth.json ghcr.io/draptik/mediplan:latest
 ```
-
-Note: credentials may not persist across reboots. Consider making the GHCR package public (the source repo can remain private) to avoid needing authentication for pulls.
 
 ## Useful Commands
 
