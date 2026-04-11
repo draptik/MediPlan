@@ -28,11 +28,9 @@
     <thead>
         <tr>
             <th style="text-align:left; padding:0.5rem; border-bottom:1px solid #ccc;">Name</th>
-            <th style="text-align:right; padding:0.5rem; border-bottom:1px solid #ccc;">Units left</th>
-            <th style="text-align:right; padding:0.5rem; border-bottom:1px solid #ccc;">Days until reorder</th>
-            <th style="text-align:right; padding:0.5rem; border-bottom:1px solid #ccc;">Threshold</th>
+            <th style="text-align:right; padding:0.5rem; border-bottom:1px solid #ccc;">Days left</th>
             <th style="text-align:left; padding:0.5rem; border-bottom:1px solid #ccc;">Status</th>
-            <th style="text-align:left; padding:0.5rem; border-bottom:1px solid #ccc;">Actions</th>
+            <th style="text-align:center; padding:0.5rem; border-bottom:1px solid #ccc;">Actions</th>
         </tr>
     </thead>
     <tbody>
@@ -42,24 +40,22 @@
             <strong>{{.Name}}</strong>
             {{if .Notes}}<br><small style="color:#666;">{{.Notes}}</small>{{end}}
         </td>
-        <td style="text-align:right; padding:0.5rem;">{{.UnitsRemaining}}</td>
         <td style="text-align:right; padding:0.5rem;">{{.DaysRemaining}}</td>
-        <td style="text-align:right; padding:0.5rem;">{{.ReorderThresholdDays}}</td>
         <td style="padding:0.5rem;">
             {{if eq .Status "critical"}}🔴 Out{{else if eq .Status "warning"}}🟡 Reorder{{else}}🟢 OK{{end}}
             {{if .Snoozed}} — <em>ordered</em>{{end}}
         </td>
-        <td style="padding:0.5rem;">
-            <a href="/medications/{{.ID}}/edit">Edit</a> |
+        <td style="text-align:center; padding:0.5rem; white-space:nowrap;">
+            <a class="action-btn" href="/medications/{{.ID}}/edit" title="Edit">✏</a>
             <form method="POST" action="/medications/{{.ID}}/ordered" style="display:inline;">
-                <button type="submit"{{if .Snoozed}} disabled{{end}}>Ordered</button>
-            </form> |
+                <button class="action-btn" type="submit" title="Mark as ordered"{{if .Snoozed}} disabled{{end}}>✓</button>
+            </form>
             <form method="POST" action="/medications/{{.ID}}/supply" style="display:inline;">
-                <button type="submit">Refill (+{{.PackageSize}} units)</button>
-            </form> |
+                <button class="action-btn" type="submit" title="Refill (+{{.PackageSize}} units)">＋</button>
+            </form>
             <form method="POST" action="/medications/{{.ID}}/delete" style="display:inline;"
                   onsubmit="return confirm('Delete {{.Name}}?')">
-                <button type="submit">Delete</button>
+                <button class="action-btn" type="submit" title="Delete {{.Name}}">🗑</button>
             </form>
         </td>
     </tr>
@@ -77,9 +73,7 @@
     </div>
     {{if .Notes}}<div class="med-card-notes">{{.Notes}}</div>{{end}}
     <dl class="med-card-stats">
-        <dt>Units left</dt>   <dd>{{.UnitsRemaining}}</dd>
         <dt>Days left</dt>    <dd>{{.DaysRemaining}}</dd>
-        <dt>Threshold</dt>    <dd>{{.ReorderThresholdDays}} days</dd>
     </dl>
     <div class="med-card-actions">
         <a href="/medications/{{.ID}}/edit">Edit</a>
