@@ -47,6 +47,26 @@ migrate --version
 sqlc version
 ```
 
+### mise
+
+Install [mise](https://mise.jdx.dev) to manage project-local tools (currently git-cliff):
+
+```bash
+# Arch Linux
+sudo pacman -S mise
+
+# Or via the installer
+curl https://mise.run | sh
+```
+
+Verify:
+
+```bash
+mise --version
+```
+
+After cloning, run `mise install` once (see [Git hooks](#git-hooks) below) to install all project tools.
+
 ### markdownlint-cli2
 
 Install via your system package manager or npm:
@@ -67,9 +87,10 @@ markdownlint-cli2 --version
 
 ## Git hooks
 
-After cloning the repo, install the git hooks:
+After cloning the repo, install project tools and git hooks:
 
 ```bash
+mise install
 lefthook install
 ```
 
@@ -189,8 +210,16 @@ Commits are grouped by gitmoji type (Features, Bug Fixes, Style, etc.) and writt
 Configuration lives in `cliff.toml`. To preview the changelog for the next release locally:
 
 ```bash
-git cliff --latest --strip header
+git-cliff --latest --strip header
 ```
+
+git-cliff is installed automatically via `mise install`. To pin it to a specific version:
+
+```bash
+mise use git-cliff@2.9.1
+```
+
+This updates `.mise.toml` in the project root.
 
 ## Running checks manually
 
