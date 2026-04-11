@@ -3,9 +3,12 @@
 {{define "content"}}
 <nav>
     <strong>MediPlan</strong>
-    <form method="POST" action="/logout" style="display:inline;">
-        <button type="submit">Log out</button>
-    </form>
+    <div class="nav-right">
+        {{template "theme-toggle" .}}
+        <form method="POST" action="/logout" style="display:inline;">
+            <button type="submit">Log out</button>
+        </form>
+    </div>
 </nav>
 
 <h2>Medications</h2>
@@ -35,10 +38,10 @@
     </thead>
     <tbody>
     {{range .Medications}}
-    <tr style="background: {{if eq .Status "critical"}}#ffe5e5{{else if eq .Status "warning"}}#fff8e1{{else}}#e8f5e9{{end}}">
+    <tr class="status-{{.Status}}">
         <td style="padding:0.5rem;">
             <strong>{{.Name}}</strong>
-            {{if .Notes}}<br><small style="color:#666;">{{.Notes}}</small>{{end}}
+            {{if .Notes}}<br><small style="color:var(--text-muted)">{{.Notes}}</small>{{end}}
         </td>
         <td style="text-align:right; padding:0.5rem;">{{.DaysRemaining}}</td>
         <td style="padding:0.5rem;">
