@@ -55,8 +55,7 @@ jobs:
         id: cliff
         with:
           config: cliff.toml
-          args: --latest --strip header
-          output: release-notes.md
+          args: --latest --strip header --output release-notes.md
 
       - name: Create GitHub release
         env:
