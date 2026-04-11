@@ -29,9 +29,16 @@ jobs:
         run: go test -coverprofile=coverage.out ./internal/...
 
       - name: Update coverage badge in README
-        uses: tj-actions/coverage-badge-go@v2
-        with:
-          filename: coverage.out
+        run: |
+          TOTAL=$(go tool cover -func=coverage.out | grep "^total:" | awk '{print $3}')
+          PCT=${TOTAL/\%/}
+          if awk "BEGIN {exit !($PCT >= 80)}"; then COLOR=brightgreen
+          elif awk "BEGIN {exit !($PCT >= 60)}"; then COLOR=yellow
+          elif awk "BEGIN {exit !($PCT >= 40)}"; then COLOR=orange
+          else COLOR=red
+          fi
+          ENCODED="${TOTAL/\%/%25}"
+          sed -i "s|!\[Coverage\](https://img\.shields\.io/badge/Coverage-[^)]*)|![Coverage](https://img.shields.io/badge/Coverage-${ENCODED}-${COLOR})|" README.md
 
       - name: Commit badge if changed
         uses: stefanzweifel/git-auto-commit-action@v5
