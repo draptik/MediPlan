@@ -2,9 +2,13 @@
   "name": "mediplan",
   "private": true,
   "scripts": {
+    "lint": "eslint .",
     "test": "playwright test"
   },
   "devDependencies": {
-    "@playwright/test": "^1.49.0"
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.49.0",
+    "eslint": "^10.2.0",
+    "globals": "^17.4.0"
   }
 }

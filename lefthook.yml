@@ -16,3 +16,7 @@ pre-commit:
     markdownlint:
       glob: "*.md"
       run: markdownlint-cli2 {staged_files}
+
+    eslint:
+      glob: "*.js"
+      run: node_modules/.bin/eslint {staged_files}

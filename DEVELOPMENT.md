@@ -177,6 +177,16 @@ sqlc generate
 
 Set `DEBUG_MODE=true` in `.env` to enable a "Send reminder email" button on the dashboard. This triggers the reminder email immediately without waiting for the scheduled cron job. Never enable this in production.
 
+## JS linting (ESLint)
+
+ESLint v9 with flat config lints all `.js` files. It also runs automatically on staged `.js` files via the pre-commit hook.
+
+Run manually:
+
+```bash
+npm run lint
+```
+
 ## Browser tests (Playwright)
 
 Browser tests cover client-side behaviour (currently: the dark/light mode toggle).
