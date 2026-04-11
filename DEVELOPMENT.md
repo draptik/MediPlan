@@ -65,6 +65,13 @@ Verify:
 mise --version
 ```
 
+Activate mise in your shell (add to `~/.zshrc` or `~/.bashrc`):
+
+```bash
+eval "$(mise activate zsh)"   # zsh
+eval "$(mise activate bash)"  # bash
+```
+
 After cloning, run `mise install` once (see [Git hooks](#git-hooks) below) to install all project tools.
 
 ### markdownlint-cli2
@@ -216,7 +223,7 @@ git-cliff --latest --strip header
 git-cliff is installed automatically via `mise install`. To pin it to a specific version:
 
 ```bash
-mise use git-cliff@2.9.1
+mise use git-cliff@2.12.0
 ```
 
 This updates `.mise.toml` in the project root.
