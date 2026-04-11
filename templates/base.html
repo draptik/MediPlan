@@ -8,6 +8,34 @@
         body { font-family: sans-serif; max-width: 800px; margin: 2rem auto; padding: 0 1rem; }
         nav { display: flex; justify-content: space-between; margin-bottom: 2rem; border-bottom: 1px solid #ccc; padding-bottom: 0.5rem; }
         .error { color: red; margin-bottom: 1rem; }
+
+        /* Mobile card layout */
+        .med-cards { display: none; }
+        @media (max-width: 640px) {
+            .med-table  { display: none; }
+            .med-cards  { display: flex; flex-direction: column; gap: 0.75rem; }
+        }
+        .med-card {
+            border-left: 4px solid #ccc;
+            border-radius: 4px;
+            padding: 0.75rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+        .med-card.status-ok       { border-left-color: #4caf50; background: #e8f5e9; }
+        .med-card.status-warning  { border-left-color: #fbc02d; background: #fff8e1; }
+        .med-card.status-critical { border-left-color: #e53935; background: #ffe5e5; }
+        .med-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+        .med-card-header strong { font-size: 1rem; }
+        .med-card-notes { font-size: 0.8rem; color: #666; margin-bottom: 0.5rem; }
+        .med-card-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem 1rem; font-size: 0.85rem; margin-bottom: 0.75rem; }
+        .med-card-stats dt { color: #555; }
+        .med-card-stats dd { margin: 0; font-weight: 600; }
+        .med-card-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+        .med-card-actions a, .med-card-actions button {
+            font-size: 0.85rem; padding: 0.3rem 0.6rem;
+            border: 1px solid #bbb; border-radius: 3px; background: #f5f5f5;
+            text-decoration: none; color: inherit; cursor: pointer;
+        }
     </style>
 </head>
 <body>
