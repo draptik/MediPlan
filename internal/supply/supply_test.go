@@ -1,4 +1,4 @@
-package handlers
+package supply
 
 import (
 	"strconv"
@@ -43,7 +43,7 @@ func daysAgo(n int) time.Time {
 	return baseTime.AddDate(0, 0, -n).Add(3 * time.Hour) // +3h offset: should not affect day count
 }
 
-// --- unitsRemaining ---
+// --- UnitsRemaining ---
 
 func TestUnitsRemaining(t *testing.T) {
 	tests := []struct {
@@ -59,22 +59,47 @@ func TestUnitsRemaining(t *testing.T) {
 		{"two days elapsed, dose 3", 30, 3, 2, 24},
 		{"exactly depleted", 7, 1, 7, 0},
 		{"overdepleted floors at zero", 5, 1, 10, 0},
+		{"zero dose returns zero", 100, 0, 0, 0},
 		{"time-of-day offset does not affect day count", 30, 1, 1, 29},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			m := medication(tt.supply, tt.supply, tt.dose, 7, daysAgo(tt.elapsedDays))
-			got := unitsRemaining(m, baseTime)
+			got := UnitsRemaining(m, baseTime)
 
 			if got != tt.want {
-				t.Errorf("unitsRemaining = %d, want %d", got, tt.want)
+				t.Errorf("UnitsRemaining = %d, want %d", got, tt.want)
 			}
 		})
 	}
 }
 
-// --- daysFromUnits ---
+func TestUnitsRemaining_InvalidSupply(t *testing.T) {
+	m := db.Medication{
+		CurrentSupply: pgtype.Numeric{Valid: false},
+		DailyDose:     numericOf(1),
+		LastUpdated:   timestampOf(baseTime),
+	}
+
+	if got := UnitsRemaining(m, baseTime); got != 0 {
+		t.Errorf("UnitsRemaining with invalid supply = %d, want 0", got)
+	}
+}
+
+func TestUnitsRemaining_InvalidDose(t *testing.T) {
+	m := db.Medication{
+		CurrentSupply: numericOf(100),
+		DailyDose:     pgtype.Numeric{Valid: false},
+		LastUpdated:   timestampOf(baseTime),
+	}
+
+	if got := UnitsRemaining(m, baseTime); got != 0 {
+		t.Errorf("UnitsRemaining with invalid dose = %d, want 0", got)
+	}
+}
+
+// --- DaysFromUnits ---
 
 func TestDaysFromUnits(t *testing.T) {
 	tests := []struct {
@@ -92,15 +117,16 @@ func TestDaysFromUnits(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := daysFromUnits(tt.units, tt.dailyDose)
+			got := DaysFromUnits(tt.units, tt.dailyDose)
+
 			if got != tt.want {
-				t.Errorf("daysFromUnits(%d, %d) = %d, want %d", tt.units, tt.dailyDose, got, tt.want)
+				t.Errorf("DaysFromUnits(%d, %d) = %d, want %d", tt.units, tt.dailyDose, got, tt.want)
 			}
 		})
 	}
 }
 
-// --- medicationStatus ---
+// --- MedicationStatus ---
 
 func TestMedicationStatus(t *testing.T) {
 	tests := []struct {
@@ -118,17 +144,18 @@ func TestMedicationStatus(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := medicationStatus(tt.days, tt.threshold)
+			got := MedicationStatus(tt.days, tt.threshold)
+
 			if got != tt.want {
-				t.Errorf("medicationStatus(%d, %d) = %q, want %q", tt.days, tt.threshold, got, tt.want)
+				t.Errorf("MedicationStatus(%d, %d) = %q, want %q", tt.days, tt.threshold, got, tt.want)
 			}
 		})
 	}
 }
 
-// --- unitsRemaining + daysFromUnits + medicationStatus combined ---
+// --- combined ---
 
-func TestCurrentSupplyCalculation(t *testing.T) {
+func TestSupplyCalculation(t *testing.T) {
 	tests := []struct {
 		name        string
 		supply      int
@@ -180,9 +207,9 @@ func TestCurrentSupplyCalculation(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			m := medication(tt.supply, tt.supply, tt.dose, tt.threshold, daysAgo(tt.elapsedDays))
 
-			units := unitsRemaining(m, baseTime)
-			days := daysFromUnits(units, tt.dose)
-			status := medicationStatus(days, tt.threshold)
+			units := UnitsRemaining(m, baseTime)
+			days := DaysFromUnits(units, tt.dose)
+			status := MedicationStatus(days, tt.threshold)
 
 			if units != tt.wantUnits {
 				t.Errorf("units = %d, want %d", units, tt.wantUnits)
