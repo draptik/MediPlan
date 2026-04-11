@@ -1,3 +1,4 @@
+// Package db provides database connectivity and generated query helpers.
 package db
 
 import (

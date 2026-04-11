@@ -1,3 +1,4 @@
+// Package handlers contains the HTTP handler functions for MediPlan.
 package handlers
 
 import (

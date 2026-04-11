@@ -1,3 +1,4 @@
+// Package middleware provides HTTP middleware for the MediPlan server.
 package middleware
 
 import (

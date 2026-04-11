@@ -12,6 +12,7 @@ linters:
     - goimports      # check import formatting
     - misspell       # check for common misspellings
     - gocritic       # opinionated checks
+    - stylecheck     # enforce package comments (ST1000) and other style rules
 
 formatters:
   enable:

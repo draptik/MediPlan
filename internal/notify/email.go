@@ -1,3 +1,4 @@
+// Package notify handles sending email reminders for medication reorders.
 package notify
 
 import (
