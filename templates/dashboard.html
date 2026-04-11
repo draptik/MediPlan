@@ -22,7 +22,9 @@
 {{if not .Medications}}
 <p>No medications yet. <a href="/medications/add">Add one</a>.</p>
 {{else}}
-<table style="width:100%; border-collapse:collapse;">
+
+{{/* Desktop table */}}
+<table class="med-table" style="width:100%; border-collapse:collapse;">
     <thead>
         <tr>
             <th style="text-align:left; padding:0.5rem; border-bottom:1px solid #ccc;">Name</th>
@@ -64,5 +66,37 @@
     {{end}}
     </tbody>
 </table>
+
+{{/* Mobile cards */}}
+<div class="med-cards">
+{{range .Medications}}
+<div class="med-card status-{{.Status}}">
+    <div class="med-card-header">
+        <strong>{{.Name}}</strong>
+        <span>{{if eq .Status "critical"}}🔴 Out{{else if eq .Status "warning"}}🟡 Reorder{{else}}🟢 OK{{end}}{{if .Snoozed}} — <em>ordered</em>{{end}}</span>
+    </div>
+    {{if .Notes}}<div class="med-card-notes">{{.Notes}}</div>{{end}}
+    <dl class="med-card-stats">
+        <dt>Units left</dt>   <dd>{{.UnitsRemaining}}</dd>
+        <dt>Days left</dt>    <dd>{{.DaysRemaining}}</dd>
+        <dt>Threshold</dt>    <dd>{{.ReorderThresholdDays}} days</dd>
+    </dl>
+    <div class="med-card-actions">
+        <a href="/medications/{{.ID}}/edit">Edit</a>
+        <form method="POST" action="/medications/{{.ID}}/ordered">
+            <button type="submit"{{if .Snoozed}} disabled{{end}}>Ordered</button>
+        </form>
+        <form method="POST" action="/medications/{{.ID}}/supply">
+            <button type="submit">Refill (+{{.PackageSize}} units)</button>
+        </form>
+        <form method="POST" action="/medications/{{.ID}}/delete"
+              onsubmit="return confirm('Delete {{.Name}}?')">
+            <button type="submit">Delete</button>
+        </form>
+    </div>
+</div>
+{{end}}
+</div>
+
 {{end}}
 {{end}}
