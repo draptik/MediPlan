@@ -46,16 +46,24 @@
             {{if .Snoozed}} — <em>ordered</em>{{end}}
         </td>
         <td style="text-align:center; padding:0.5rem; white-space:nowrap;">
-            <a class="action-btn" href="/medications/{{.ID}}/edit" title="Edit">✏</a>
             <form method="POST" action="/medications/{{.ID}}/ordered" style="display:inline;">
-                <button class="action-btn" type="submit" title="Mark as ordered"{{if .Snoozed}} disabled{{end}}>✓</button>
+                <button class="action-btn" type="submit" title="Mark as ordered"{{if .Snoozed}} disabled{{end}}>
+                    <svg class="icon"><use href="#icon-mail"/></svg>
+                </button>
             </form>
             <form method="POST" action="/medications/{{.ID}}/supply" style="display:inline;">
-                <button class="action-btn" type="submit" title="Refill (+{{.PackageSize}} units)">＋</button>
+                <button class="action-btn" type="submit" title="Refill (+{{.PackageSize}} units)">
+                    <svg class="icon"><use href="#icon-pill"/></svg>
+                </button>
             </form>
+            <a class="action-btn" href="/medications/{{.ID}}/edit" title="Edit">
+                <svg class="icon"><use href="#icon-pencil"/></svg>
+            </a>
             <form method="POST" action="/medications/{{.ID}}/delete" style="display:inline;"
                   onsubmit="return confirm('Delete {{.Name}}?')">
-                <button class="action-btn" type="submit" title="Delete {{.Name}}">🗑</button>
+                <button class="action-btn action-btn-danger" type="submit" title="Delete {{.Name}}">
+                    <svg class="icon"><use href="#icon-trash"/></svg>
+                </button>
             </form>
         </td>
     </tr>
@@ -76,16 +84,16 @@
         <dt>Days left</dt>    <dd>{{.DaysRemaining}}</dd>
     </dl>
     <div class="med-card-actions">
-        <a href="/medications/{{.ID}}/edit">Edit</a>
         <form method="POST" action="/medications/{{.ID}}/ordered">
             <button type="submit"{{if .Snoozed}} disabled{{end}}>Ordered</button>
         </form>
         <form method="POST" action="/medications/{{.ID}}/supply">
             <button type="submit">Refill (+{{.PackageSize}} units)</button>
         </form>
+        <a href="/medications/{{.ID}}/edit">Edit</a>
         <form method="POST" action="/medications/{{.ID}}/delete"
               onsubmit="return confirm('Delete {{.Name}}?')">
-            <button type="submit">Delete</button>
+            <button type="submit" style="color:#dc2626; border-color:#dc2626;">Delete</button>
         </form>
     </div>
 </div>
