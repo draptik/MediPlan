@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/draptik/mediplan/internal/db"
+	"github.com/draptik/mediplan/internal/supply"
 )
 
 // BuildReminderItems queries all medications and returns those at or below their
@@ -25,9 +26,9 @@ func BuildReminderItems(ctx context.Context, queries *db.Queries) ([]ReminderIte
 			continue
 		}
 
-		units := unitsRemaining(m, now)
+		units := supply.UnitsRemaining(m, now)
 		dose, _ := m.DailyDose.Float64Value()
-		days := daysFromUnits(units, int(dose.Float64))
+		days := supply.DaysFromUnits(units, int(dose.Float64))
 
 		if days <= int(m.ReorderThresholdDays) {
 			items = append(items, ReminderItem{
@@ -39,32 +40,4 @@ func BuildReminderItems(ctx context.Context, queries *db.Queries) ([]ReminderIte
 	}
 
 	return items, nil
-}
-
-func unitsRemaining(m db.Medication, now time.Time) int {
-	supply, _ := m.CurrentSupply.Float64Value()
-	dose, _ := m.DailyDose.Float64Value()
-
-	if !supply.Valid || !dose.Valid || dose.Float64 == 0 {
-		return 0
-	}
-
-	nowDate := now.UTC().Truncate(24 * time.Hour)
-	lastDate := m.LastUpdated.Time.UTC().Truncate(24 * time.Hour)
-	elapsedDays := int(nowDate.Sub(lastDate).Hours() / 24)
-	remaining := int(supply.Float64) - elapsedDays*int(dose.Float64)
-
-	if remaining < 0 {
-		return 0
-	}
-
-	return remaining
-}
-
-func daysFromUnits(units, dailyDose int) int {
-	if dailyDose == 0 {
-		return 0
-	}
-
-	return units / dailyDose
 }
