@@ -96,11 +96,6 @@
         .med-card-stats dt { color: var(--text-muted); }
         .med-card-stats dd { margin: 0; font-weight: 600; }
         .med-card-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-        .med-card-actions a, .med-card-actions button {
-            font-size: 0.85rem; padding: 0.3rem 0.6rem;
-            border: 1px solid var(--border); border-radius: 3px; background: var(--bg-body);
-            text-decoration: none; color: var(--text); cursor: pointer;
-        }
 
         /* Icon action buttons (desktop table) */
         .action-btn {
@@ -112,6 +107,45 @@
         .action-btn[disabled] { opacity: 0.35; cursor: not-allowed; }
         .action-btn-danger { color: #dc2626; }
         .action-btn-danger:hover:not([disabled]) { background: var(--action-hover-danger); }
+
+        /* Buttons & button-styled links */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.4rem 0.9rem;
+            border-radius: 5px;
+            border: 1px solid transparent;
+            font-size: 1rem;
+            font-family: inherit;
+            cursor: pointer;
+            text-decoration: none;
+            line-height: 1.4;
+            transition: opacity 0.15s, background 0.15s;
+        }
+        .btn-primary {
+            background: #1a73e8;
+            color: #ffffff;
+            border-color: #1a73e8;
+        }
+        .btn-primary:hover, .btn-primary:visited { color: #ffffff; }
+        .btn-primary:hover { opacity: 0.88; }
+        .btn-secondary {
+            background: transparent;
+            color: var(--text);
+            border-color: var(--border);
+        }
+        .btn-secondary:hover { background: var(--action-hover); color: var(--text); }
+        .btn-danger {
+            background: transparent;
+            color: #dc2626;
+            border-color: #dc2626;
+        }
+        .btn-danger:hover { background: var(--action-hover-danger); }
+        .btn-sm {
+            font-size: 0.85rem;
+            padding: 0.25rem 0.65rem;
+        }
 
         /* SVG icon sizing */
         .icon { width: 1.1rem; height: 1.1rem; vertical-align: middle; stroke: currentColor; }
