@@ -65,7 +65,7 @@ Each medication record contains:
 - Rootless Podman Quadlets: two containers (`app` + `db`) managed by systemd
 - Hosted on a Proxmox VM (CentOS Stream 10)
 - Internal network only; external access via WireGuard
-- Container image published to GHCR on every merge to `main`
+- Container image published to GHCR on semver tag push (see `DEVELOPMENT.md` for the release process)
 - Daily `pg_dump` backup via systemd timer; off-VM archiving handled by restic
 - Timezone: `Europe/Berlin`
 

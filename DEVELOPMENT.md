@@ -153,6 +153,34 @@ Set `DEBUG_MODE=true` in `.env` to enable a "Send reminder email" button on the 
 
 The same checks run automatically on GitHub Actions for every push and pull request targeting `main`. See `.github/workflows/ci.yml`.
 
+## Releasing
+
+MediPlan uses **semantic versioning** (`MAJOR.MINOR.PATCH`). The publish pipeline is triggered by a semver git tag — nothing is pushed to GHCR on a plain merge to `main`.
+
+**To cut a release:**
+
+```bash
+git tag v1.2.3
+git push --tags
+```
+
+This triggers `.github/workflows/publish.yml`, which builds the image and pushes four tags to GHCR:
+
+| Tag | Meaning |
+|---|---|
+| `ghcr.io/draptik/mediplan:1.2.3` | Exact version, immutable |
+| `ghcr.io/draptik/mediplan:1.2` | Latest patch in the 1.2 series |
+| `ghcr.io/draptik/mediplan:1` | Latest minor in the 1.x series |
+| `ghcr.io/draptik/mediplan:latest` | Latest release overall |
+
+**Version bump guide:**
+
+| Change | Bump |
+|---|---|
+| Breaking change (schema migration requiring manual steps, changed env vars) | MAJOR |
+| New feature, backwards-compatible | MINOR |
+| Bug fix, style change, config tweak | PATCH |
+
 ## Running checks manually
 
 ```bash
