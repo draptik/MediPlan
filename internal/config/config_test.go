@@ -1,7 +1,6 @@
 package config
 
 import (
-	"os"
 	"testing"
 )
 
@@ -17,8 +16,6 @@ func TestGetEnv_ReturnsSetValue(t *testing.T) {
 }
 
 func TestGetEnv_ReturnsFallbackWhenUnset(t *testing.T) {
-	os.Unsetenv("TEST_GETENV_UNSET")
-
 	got := getEnv("TEST_GETENV_UNSET", "fallback")
 	if got != "fallback" {
 		t.Errorf("getEnv = %q, want %q", got, "fallback")
@@ -46,8 +43,6 @@ func TestMustEnv_ReturnsValue(t *testing.T) {
 }
 
 func TestMustEnv_PanicsWhenUnset(t *testing.T) {
-	os.Unsetenv("TEST_MUSTENV_MISSING")
-
 	defer func() {
 		if r := recover(); r == nil {
 			t.Error("expected panic for missing env var, got none")
@@ -92,10 +87,10 @@ func setRequiredEnvVars(t *testing.T) {
 
 func TestLoad_DefaultValues(t *testing.T) {
 	setRequiredEnvVars(t)
-	os.Unsetenv("SMTP_PORT")
-	os.Unsetenv("APP_URL")
-	os.Unsetenv("TIMEZONE")
-	os.Unsetenv("DEBUG_MODE")
+	t.Setenv("SMTP_PORT", "")
+	t.Setenv("APP_URL", "")
+	t.Setenv("TIMEZONE", "")
+	t.Setenv("DEBUG_MODE", "")
 
 	cfg := Load()
 
