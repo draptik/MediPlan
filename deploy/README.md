@@ -194,7 +194,7 @@ podman exec mediplan-db pg_restore -U mediplan -d mediplan --clean /tmp/mediplan
 
 ## Updating
 
-After a new image is published to GHCR (happens automatically on merge to `main`):
+After a new image is published to GHCR (triggered by a semver tag push — see `DEVELOPMENT.md` for the release process):
 
 ```bash
 podman pull --authfile ~/.config/containers/auth.json ghcr.io/draptik/mediplan:latest
