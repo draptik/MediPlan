@@ -6,13 +6,13 @@
     <div class="nav-right">
         {{template "theme-toggle" .}}
         <form method="POST" action="/logout" style="display:inline;">
-            <button type="submit">Log out</button>
+            <button type="submit" class="btn btn-secondary btn-sm">Log out</button>
         </form>
     </div>
 </nav>
 
 <h2>Medications</h2>
-<p><a href="/medications/add">+ Add medication</a></p>
+<p><a href="/medications/add" class="btn btn-primary">+ Add medication</a></p>
 
 {{if .DebugMode}}
 <form method="POST" action="/debug/send-reminder" style="display:inline;">
@@ -88,15 +88,15 @@
     </dl>
     <div class="med-card-actions">
         <form method="POST" action="/medications/{{.ID}}/ordered">
-            <button type="submit"{{if .Snoozed}} disabled{{end}}>Ordered</button>
+            <button type="submit" class="btn btn-secondary btn-sm"{{if .Snoozed}} disabled{{end}}>Ordered</button>
         </form>
         <form method="POST" action="/medications/{{.ID}}/supply">
-            <button type="submit">Refill (+{{.PackageSize}} units)</button>
+            <button type="submit" class="btn btn-secondary btn-sm">Refill (+{{.PackageSize}} units)</button>
         </form>
-        <a href="/medications/{{.ID}}/edit">Edit</a>
+        <a href="/medications/{{.ID}}/edit" class="btn btn-secondary btn-sm">Edit</a>
         <form method="POST" action="/medications/{{.ID}}/delete"
               onsubmit="return confirm('Delete {{.Name}}?')">
-            <button type="submit" style="color:#dc2626; border-color:#dc2626;">Delete</button>
+            <button type="submit" class="btn btn-danger btn-sm">Delete</button>
         </form>
     </div>
 </div>
