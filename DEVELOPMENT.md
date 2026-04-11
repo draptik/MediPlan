@@ -209,6 +209,12 @@ npx playwright test
 
 The same checks run automatically on GitHub Actions for every push and pull request targeting `main`. See `.github/workflows/ci.yml`.
 
+### Node.js version warning
+
+Both workflows set `FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true`. This forces third-party actions that declare `node20` as their runtime (e.g. the Docker actions) to run on Node.js 24 instead. Without it, GitHub runners emit a deprecation warning but the actions still work.
+
+This env var can be removed once the upstream action authors release node24-native versions — no changes to our workflows will be needed at that point.
+
 ## Releasing
 
 MediPlan uses **semantic versioning** (`MAJOR.MINOR.PATCH`). The publish pipeline is triggered by a semver git tag — nothing is pushed to GHCR on a plain merge to `main`.
