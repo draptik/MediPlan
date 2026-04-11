@@ -3,7 +3,10 @@
 {{define "content"}}
 <nav>
     <strong>MediPlan</strong>
-    <a href="/">← Back</a>
+    <div class="nav-right">
+        {{template "theme-toggle" .}}
+        <a href="/">← Back</a>
+    </div>
 </nav>
 
 <h2>{{.Title}}</h2>

@@ -1,7 +1,10 @@
 {{template "base.html" .}}
 
 {{define "content"}}
-<h1>MediPlan</h1>
+<nav>
+    <strong>MediPlan</strong>
+    {{template "theme-toggle" .}}
+</nav>
 {{if .Error}}
 <p class="error">{{.Error}}</p>
 {{end}}

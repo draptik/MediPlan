@@ -177,6 +177,24 @@ sqlc generate
 
 Set `DEBUG_MODE=true` in `.env` to enable a "Send reminder email" button on the dashboard. This triggers the reminder email immediately without waiting for the scheduled cron job. Never enable this in production.
 
+## Browser tests (Playwright)
+
+Browser tests cover client-side behaviour (currently: the dark/light mode toggle).
+They run without a Go server — the test pages are built inline in the spec.
+
+Install Node dependencies and Playwright's Chromium browser:
+
+```bash
+npm install
+npx playwright install chromium
+```
+
+Run the tests:
+
+```bash
+npx playwright test
+```
+
 ## CI
 
 The same checks run automatically on GitHub Actions for every push and pull request targeting `main`. See `.github/workflows/ci.yml`.

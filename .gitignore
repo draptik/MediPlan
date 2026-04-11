@@ -12,3 +12,8 @@ vendor/
 .idea/
 .vscode/
 *.swp
+
+# Node / Playwright
+node_modules/
+playwright-report/
+test-results/

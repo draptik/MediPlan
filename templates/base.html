@@ -4,10 +4,75 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MediPlan</title>
+
+    <!-- Apply saved theme before CSS renders to avoid flash -->
+    <script>
+        (function() {
+            var saved = localStorage.getItem('theme');
+            var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (saved === 'dark' || (!saved && prefersDark)) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            } else {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
+    </script>
+
     <style>
-        body { font-family: sans-serif; max-width: 800px; margin: 2rem auto; padding: 0 1rem; }
-        nav { display: flex; justify-content: space-between; margin-bottom: 2rem; border-bottom: 1px solid #ccc; padding-bottom: 0.5rem; }
+        /* Colour tokens — light mode */
+        :root {
+            --bg-body:     #ffffff;
+            --bg-ok:       #e8f5e9;
+            --bg-warning:  #fff8e1;
+            --bg-critical: #ffe5e5;
+            --border:      #ccc;
+            --text:        #000000;
+            --text-muted:  #666666;
+            --link:        #1a73e8;
+            --action-hover: rgba(0,0,0,0.08);
+            --action-hover-danger: rgba(220,38,38,0.1);
+            --shadow: rgba(0,0,0,0.08);
+        }
+
+        /* Colour tokens — dark mode */
+        [data-theme="dark"] {
+            --bg-body:     #1e1e1e;
+            --bg-ok:       #1a3320;
+            --bg-warning:  #332d00;
+            --bg-critical: #3a1a1a;
+            --border:      #444444;
+            --text:        #e0e0e0;
+            --text-muted:  #999999;
+            --link:        #7ab4f5;
+            --action-hover: rgba(255,255,255,0.08);
+            --action-hover-danger: rgba(220,38,38,0.15);
+            --shadow: rgba(0,0,0,0.3);
+        }
+
+        body {
+            font-family: sans-serif;
+            max-width: 800px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+            background: var(--bg-body);
+            color: var(--text);
+        }
+        a { color: var(--link); }
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 0.5rem;
+        }
+        .nav-right { display: flex; align-items: center; gap: 0.75rem; }
         .error { color: red; margin-bottom: 1rem; }
+
+        /* Status row backgrounds (desktop table) */
+        .status-ok       { background: var(--bg-ok); }
+        .status-warning  { background: var(--bg-warning); }
+        .status-critical { background: var(--bg-critical); }
 
         /* Mobile card layout */
         .med-cards { display: none; }
@@ -16,25 +81,25 @@
             .med-cards  { display: flex; flex-direction: column; gap: 0.75rem; }
         }
         .med-card {
-            border-left: 4px solid #ccc;
+            border-left: 4px solid var(--border);
             border-radius: 4px;
             padding: 0.75rem;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            box-shadow: 0 1px 3px var(--shadow);
         }
-        .med-card.status-ok       { border-left-color: #4caf50; background: #e8f5e9; }
-        .med-card.status-warning  { border-left-color: #fbc02d; background: #fff8e1; }
-        .med-card.status-critical { border-left-color: #e53935; background: #ffe5e5; }
+        .med-card.status-ok       { border-left-color: #4caf50; background: var(--bg-ok); }
+        .med-card.status-warning  { border-left-color: #fbc02d; background: var(--bg-warning); }
+        .med-card.status-critical { border-left-color: #e53935; background: var(--bg-critical); }
         .med-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
         .med-card-header strong { font-size: 1rem; }
-        .med-card-notes { font-size: 0.8rem; color: #666; margin-bottom: 0.5rem; }
+        .med-card-notes { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem; }
         .med-card-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem 1rem; font-size: 0.85rem; margin-bottom: 0.75rem; }
-        .med-card-stats dt { color: #555; }
+        .med-card-stats dt { color: var(--text-muted); }
         .med-card-stats dd { margin: 0; font-weight: 600; }
         .med-card-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
         .med-card-actions a, .med-card-actions button {
             font-size: 0.85rem; padding: 0.3rem 0.6rem;
-            border: 1px solid #bbb; border-radius: 3px; background: #f5f5f5;
-            text-decoration: none; color: inherit; cursor: pointer;
+            border: 1px solid var(--border); border-radius: 3px; background: var(--bg-body);
+            text-decoration: none; color: var(--text); cursor: pointer;
         }
 
         /* Icon action buttons (desktop table) */
@@ -43,13 +108,19 @@
             padding: 0.2rem 0.35rem; border-radius: 3px;
             text-decoration: none; color: inherit; display: inline-block;
         }
-        .action-btn:hover:not([disabled]) { background: rgba(0,0,0,0.08); }
+        .action-btn:hover:not([disabled]) { background: var(--action-hover); }
         .action-btn[disabled] { opacity: 0.35; cursor: not-allowed; }
         .action-btn-danger { color: #dc2626; }
-        .action-btn-danger:hover:not([disabled]) { background: rgba(220,38,38,0.1); }
+        .action-btn-danger:hover:not([disabled]) { background: var(--action-hover-danger); }
 
         /* SVG icon sizing */
         .icon { width: 1.1rem; height: 1.1rem; vertical-align: middle; stroke: currentColor; }
+
+        /* Theme toggle: show sun in dark mode, moon in light mode */
+        .icon-dark-only  { display: none; }
+        [data-theme="dark"] .icon-light-only { display: none; }
+        [data-theme="dark"] .icon-dark-only  { display: inline-block; }
+
     </style>
 </head>
 <body>
@@ -75,7 +146,30 @@
         <line x1="10" x2="10" y1="11" y2="17"/>
         <line x1="14" x2="14" y1="11" y2="17"/>
     </symbol>
+    <symbol id="icon-sun" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="4"/>
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+    </symbol>
+    <symbol id="icon-moon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+    </symbol>
 </svg>
+
+<script>
+    function toggleTheme() {
+        var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        var next = isDark ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('theme', next);
+    }
+</script>
+
+{{define "theme-toggle"}}
+<button class="action-btn" onclick="toggleTheme()" title="Toggle dark/light mode">
+    <svg class="icon icon-light-only"><use href="#icon-moon"/></svg>
+    <svg class="icon icon-dark-only"><use href="#icon-sun"/></svg>
+</button>
+{{end}}
 
     {{block "content" .}}{{end}}
 </body>
