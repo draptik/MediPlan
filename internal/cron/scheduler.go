@@ -1,3 +1,4 @@
+// Package cron schedules and runs periodic background jobs.
 package cron
 
 import (
