@@ -34,15 +34,15 @@ type MedicationView struct {
 }
 
 
-func toView(m db.Medication) MedicationView {
-	units := unitsRemaining(m, time.Now())
+func toView(m db.Medication, now time.Time) MedicationView {
+	units := unitsRemaining(m, now)
 	dose, _ := m.DailyDose.Float64Value()
 	days := daysFromUnits(units, int(dose.Float64))
 	pkgSize, _ := m.PackageSize.Float64Value()
 	supply, _ := m.CurrentSupply.Float64Value()
 
 	snoozed := m.OrderedAt.Valid &&
-		time.Since(m.OrderedAt.Time) < 7*24*time.Hour
+		now.Sub(m.OrderedAt.Time) < 7*24*time.Hour
 
 	return MedicationView{
 		Medication:     m,
@@ -64,7 +64,7 @@ func (h *MedicationHandler) Dashboard(w http.ResponseWriter, r *http.Request) {
 
 	views := make([]MedicationView, len(meds))
 	for i, m := range meds {
-		views[i] = toView(m)
+		views[i] = toView(m, time.Now())
 	}
 
 	render(w, "dashboard", map[string]any{

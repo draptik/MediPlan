@@ -1,0 +1,149 @@
+package handlers
+
+import (
+	"strconv"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/draptik/mediplan/internal/db"
+)
+
+var viewBaseTime = time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+
+// numericOf converts an int to a valid pgtype.Numeric.
+func numericOf(v int) pgtype.Numeric {
+	var n pgtype.Numeric
+	if err := n.Scan(strconv.Itoa(v)); err != nil {
+		panic(err)
+	}
+
+	return n
+}
+
+// medication builds a db.Medication with the given fields for use in tests.
+func medication(supply, pkgSize, dose int, thresholdDays int32, lastUpdated time.Time) db.Medication {
+	return db.Medication{
+		CurrentSupply:        numericOf(supply),
+		PackageSize:          numericOf(pkgSize),
+		DailyDose:            numericOf(dose),
+		ReorderThresholdDays: thresholdDays,
+		LastUpdated:          pgtype.Timestamptz{Time: lastUpdated, Valid: true},
+	}
+}
+
+// orderedAt returns a Timestamptz set to the given time.
+func orderedAt(t time.Time) pgtype.Timestamptz {
+	return pgtype.Timestamptz{Time: t, Valid: true}
+}
+
+func TestToView_DaysAndStatus(t *testing.T) {
+	tests := []struct {
+		name       string
+		supply     int
+		dose       int
+		threshold  int32
+		daysAgo    int
+		wantDays   int
+		wantStatus string
+	}{
+		{
+			name: "ok: plenty of supply",
+			supply: 30, dose: 1, threshold: 7, daysAgo: 0,
+			wantDays: 30, wantStatus: "ok",
+		},
+		{
+			name: "warning: at threshold",
+			supply: 10, dose: 1, threshold: 7, daysAgo: 3,
+			wantDays: 7, wantStatus: "warning",
+		},
+		{
+			name: "critical: supply depleted",
+			supply: 3, dose: 1, threshold: 7, daysAgo: 3,
+			wantDays: 0, wantStatus: "critical",
+		},
+		{
+			name: "higher dose depletes faster",
+			supply: 20, dose: 2, threshold: 7, daysAgo: 5,
+			wantDays: 5, wantStatus: "warning",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			lastUpdated := viewBaseTime.AddDate(0, 0, -tt.daysAgo)
+			m := medication(tt.supply, tt.supply, tt.dose, tt.threshold, lastUpdated)
+
+			v := toView(m, viewBaseTime)
+
+			if v.DaysRemaining != tt.wantDays {
+				t.Errorf("DaysRemaining = %d, want %d", v.DaysRemaining, tt.wantDays)
+			}
+
+			if v.Status != tt.wantStatus {
+				t.Errorf("Status = %q, want %q", v.Status, tt.wantStatus)
+			}
+		})
+	}
+}
+
+func TestToView_UnitsAndPackageSize(t *testing.T) {
+	m := medication(30, 90, 1, 7, viewBaseTime)
+
+	v := toView(m, viewBaseTime)
+
+	if v.UnitsRemaining != 30 {
+		t.Errorf("UnitsRemaining = %d, want 30", v.UnitsRemaining)
+	}
+
+	if v.PackageSize != 90 {
+		t.Errorf("PackageSize = %d, want 90", v.PackageSize)
+	}
+}
+
+func TestToView_Snoozed(t *testing.T) {
+	t.Run("not snoozed when OrderedAt is zero", func(t *testing.T) {
+		m := medication(30, 30, 1, 7, viewBaseTime)
+		// OrderedAt is zero value (Valid: false)
+
+		v := toView(m, viewBaseTime)
+
+		if v.Snoozed {
+			t.Error("Snoozed = true, want false when OrderedAt not set")
+		}
+	})
+
+	t.Run("snoozed when ordered 1 day ago", func(t *testing.T) {
+		m := medication(30, 30, 1, 7, viewBaseTime)
+		m.OrderedAt = orderedAt(viewBaseTime.Add(-24 * time.Hour))
+
+		v := toView(m, viewBaseTime)
+
+		if !v.Snoozed {
+			t.Error("Snoozed = false, want true when ordered 1 day ago")
+		}
+	})
+
+	t.Run("not snoozed when ordered 8 days ago", func(t *testing.T) {
+		m := medication(30, 30, 1, 7, viewBaseTime)
+		m.OrderedAt = orderedAt(viewBaseTime.Add(-8 * 24 * time.Hour))
+
+		v := toView(m, viewBaseTime)
+
+		if v.Snoozed {
+			t.Error("Snoozed = true, want false when ordered 8 days ago")
+		}
+	})
+
+	t.Run("snoozed exactly at 7-day boundary", func(t *testing.T) {
+		m := medication(30, 30, 1, 7, viewBaseTime)
+		m.OrderedAt = orderedAt(viewBaseTime.Add(-7 * 24 * time.Hour))
+
+		v := toView(m, viewBaseTime)
+
+		if v.Snoozed {
+			t.Error("Snoozed = true, want false at exactly 7 days (boundary is exclusive)")
+		}
+	})
+}
