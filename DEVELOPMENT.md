@@ -181,6 +181,17 @@ This triggers `.github/workflows/publish.yml`, which builds the image and pushes
 | New feature, backwards-compatible | MINOR |
 | Bug fix, style change, config tweak | PATCH |
 
+## Changelog
+
+Release notes are generated automatically by [git-cliff](https://git-cliff.org) on each tag push.
+Commits are grouped by gitmoji type (Features, Bug Fixes, Style, etc.) and written as the body of the GitHub release.
+
+Configuration lives in `cliff.toml`. To preview the changelog for the next release locally:
+
+```bash
+git cliff --latest --strip header
+```
+
 ## Running checks manually
 
 ```bash
