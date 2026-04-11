@@ -47,6 +47,33 @@ migrate --version
 sqlc version
 ```
 
+### mise
+
+Install [mise](https://mise.jdx.dev) to manage project-local tools (currently git-cliff):
+
+```bash
+# Arch Linux
+sudo pacman -S mise
+
+# Or via the installer
+curl https://mise.run | sh
+```
+
+Verify:
+
+```bash
+mise --version
+```
+
+Activate mise in your shell (add to `~/.zshrc` or `~/.bashrc`):
+
+```bash
+eval "$(mise activate zsh)"   # zsh
+eval "$(mise activate bash)"  # bash
+```
+
+After cloning, run `mise install` once (see [Git hooks](#git-hooks) below) to install all project tools.
+
 ### markdownlint-cli2
 
 Install via your system package manager or npm:
@@ -67,9 +94,10 @@ markdownlint-cli2 --version
 
 ## Git hooks
 
-After cloning the repo, install the git hooks:
+After cloning the repo, install project tools and git hooks:
 
 ```bash
+mise install
 lefthook install
 ```
 
@@ -152,6 +180,53 @@ Set `DEBUG_MODE=true` in `.env` to enable a "Send reminder email" button on the 
 ## CI
 
 The same checks run automatically on GitHub Actions for every push and pull request targeting `main`. See `.github/workflows/ci.yml`.
+
+## Releasing
+
+MediPlan uses **semantic versioning** (`MAJOR.MINOR.PATCH`). The publish pipeline is triggered by a semver git tag — nothing is pushed to GHCR on a plain merge to `main`.
+
+**To cut a release:**
+
+```bash
+git tag v1.2.3
+git push --tags
+```
+
+This triggers `.github/workflows/publish.yml`, which builds the image and pushes four tags to GHCR:
+
+| Tag | Meaning |
+|---|---|
+| `ghcr.io/draptik/mediplan:1.2.3` | Exact version, immutable |
+| `ghcr.io/draptik/mediplan:1.2` | Latest patch in the 1.2 series |
+| `ghcr.io/draptik/mediplan:1` | Latest minor in the 1.x series |
+| `ghcr.io/draptik/mediplan:latest` | Latest release overall |
+
+**Version bump guide:**
+
+| Change | Bump |
+|---|---|
+| Breaking change (schema migration requiring manual steps, changed env vars) | MAJOR |
+| New feature, backwards-compatible | MINOR |
+| Bug fix, style change, config tweak | PATCH |
+
+## Changelog
+
+Release notes are generated automatically by [git-cliff](https://git-cliff.org) on each tag push.
+Commits are grouped by gitmoji type (Features, Bug Fixes, Style, etc.) and written as the body of the GitHub release.
+
+Configuration lives in `cliff.toml`. To preview the changelog for the next release locally:
+
+```bash
+git-cliff --latest --strip header
+```
+
+git-cliff is installed automatically via `mise install`. To pin it to a specific version:
+
+```bash
+mise use git-cliff@2.12.0
+```
+
+This updates `.mise.toml` in the project root.
 
 ## Running checks manually
 
