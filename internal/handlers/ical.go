@@ -1,0 +1,81 @@
+package handlers
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+)
+
+// buildICAL returns an RFC 5545 iCalendar string with two all-day events:
+// one for the reorder threshold date and one for the expiration date.
+func buildICAL(name string, thresholdDate, expirationDate time.Time) string {
+	dtstamp := time.Now().UTC().Format("20060102T150405Z")
+
+	var b strings.Builder
+	b.WriteString("BEGIN:VCALENDAR\r\n")
+	b.WriteString("VERSION:2.0\r\n")
+	b.WriteString("PRODID:-//MediPlan//MediPlan//EN\r\n")
+	b.WriteString("CALSCALE:GREGORIAN\r\n")
+
+	writeEvent(&b, fmt.Sprintf("reorder-%s@mediplan", slug(name)),
+		dtstamp,
+		thresholdDate.Format("20060102"),
+		fmt.Sprintf("Reorder: %s", name),
+	)
+
+	writeEvent(&b, fmt.Sprintf("expiry-%s@mediplan", slug(name)),
+		dtstamp,
+		expirationDate.Format("20060102"),
+		fmt.Sprintf("Expiration: %s", name),
+	)
+
+	b.WriteString("END:VCALENDAR\r\n")
+	return b.String()
+}
+
+func writeEvent(b *strings.Builder, uid, dtstamp, dtstart, summary string) {
+	b.WriteString("BEGIN:VEVENT\r\n")
+	fmt.Fprintf(b, "UID:%s\r\n", uid)
+	fmt.Fprintf(b, "DTSTAMP:%s\r\n", dtstamp)
+	fmt.Fprintf(b, "DTSTART;VALUE=DATE:%s\r\n", dtstart)
+	fmt.Fprintf(b, "SUMMARY:%s\r\n", summary)
+	b.WriteString("END:VEVENT\r\n")
+}
+
+// slug converts a medication name to a simple lowercase identifier for use in UIDs.
+func slug(name string) string {
+	var b strings.Builder
+	for _, r := range strings.ToLower(name) {
+		if r >= 'a' && r <= 'z' || r >= '0' && r <= '9' {
+			b.WriteRune(r)
+		} else {
+			b.WriteRune('-')
+		}
+	}
+	return b.String()
+}
+
+func (h *MedicationHandler) DownloadICAL(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+
+	med, err := h.queries.GetMedication(context.Background(), id)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+
+	v := toView(med, time.Now())
+
+	w.Header().Set("Content-Type", "text/calendar; charset=utf-8")
+	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s.ics"`, med.Name))
+	fmt.Fprint(w, buildICAL(med.Name, v.ThresholdDate, v.ExpirationDate))
+}
