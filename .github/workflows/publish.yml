@@ -56,6 +56,8 @@ jobs:
         with:
           config: cliff.toml
           args: --latest --strip header --output release-notes.md
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Create GitHub release
         env:
