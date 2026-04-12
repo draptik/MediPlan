@@ -77,5 +77,7 @@ func (h *MedicationHandler) DownloadICAL(w http.ResponseWriter, r *http.Request)
 
 	w.Header().Set("Content-Type", "text/calendar; charset=utf-8")
 	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s.ics"`, med.Name))
-	fmt.Fprint(w, buildICAL(med.Name, v.ThresholdDate, v.ExpirationDate))
+	if _, err := fmt.Fprint(w, buildICAL(med.Name, v.ThresholdDate, v.ExpirationDate)); err != nil {
+		http.Error(w, "failed to write response", http.StatusInternalServerError)
+	}
 }
