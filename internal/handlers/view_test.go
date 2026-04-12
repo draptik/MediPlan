@@ -102,6 +102,58 @@ func TestToView_UnitsAndPackageSize(t *testing.T) {
 	}
 }
 
+func TestToView_Dates(t *testing.T) {
+	t.Run("expiration date is now plus days remaining", func(t *testing.T) {
+		// 30 units, dose 1/day, last updated today → 30 days remaining
+		m := medication(30, 30, 1, 7, viewBaseTime)
+
+		v := toView(m, viewBaseTime)
+
+		want := viewBaseTime.AddDate(0, 0, 30)
+		if !v.ExpirationDate.Equal(want) {
+			t.Errorf("ExpirationDate = %v, want %v", v.ExpirationDate, want)
+		}
+	})
+
+	t.Run("threshold date is expiration minus reorder threshold", func(t *testing.T) {
+		// 30 days remaining, threshold 7 → threshold date = now + 23 days
+		m := medication(30, 30, 1, 7, viewBaseTime)
+
+		v := toView(m, viewBaseTime)
+
+		want := viewBaseTime.AddDate(0, 0, 23)
+		if !v.ThresholdDate.Equal(want) {
+			t.Errorf("ThresholdDate = %v, want %v", v.ThresholdDate, want)
+		}
+	})
+
+	t.Run("expiration date in the past when already depleted", func(t *testing.T) {
+		// 3 units, dose 1/day, last updated 3 days ago → 0 days remaining
+		m := medication(3, 3, 1, 7, viewBaseTime.AddDate(0, 0, -3))
+
+		v := toView(m, viewBaseTime)
+
+		// 0 days remaining → expiration is today
+		want := viewBaseTime.AddDate(0, 0, 0)
+		if !v.ExpirationDate.Equal(want) {
+			t.Errorf("ExpirationDate = %v, want %v", v.ExpirationDate, want)
+		}
+	})
+
+	t.Run("threshold date in the past when already at warning", func(t *testing.T) {
+		// 10 units, dose 1/day, last updated 3 days ago → 7 days remaining, threshold 7
+		m := medication(10, 10, 1, 7, viewBaseTime.AddDate(0, 0, -3))
+
+		v := toView(m, viewBaseTime)
+
+		// 7 days remaining, threshold 7 → threshold date = now + 0 days = today
+		want := viewBaseTime.AddDate(0, 0, 0)
+		if !v.ThresholdDate.Equal(want) {
+			t.Errorf("ThresholdDate = %v, want %v", v.ThresholdDate, want)
+		}
+	})
+}
+
 func TestToView_Snoozed(t *testing.T) {
 	t.Run("not snoozed when OrderedAt is zero", func(t *testing.T) {
 		m := medication(30, 30, 1, 7, viewBaseTime)
