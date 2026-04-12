@@ -66,6 +66,9 @@
             <a class="action-btn" href="/medications/{{.ID}}/edit" title="Edit">
                 <svg class="icon"><use href="#icon-pencil"/></svg>
             </a>
+            <a class="action-btn" href="/medications/{{.ID}}/ical" title="Download iCal">
+                <svg class="icon"><use href="#icon-calendar"/></svg>
+            </a>
             <form method="POST" action="/medications/{{.ID}}/delete" style="display:inline;"
                   onsubmit="return confirm('Delete {{.Name}}?')">
                 <button class="action-btn action-btn-danger" type="submit" title="Delete {{.Name}}">
@@ -100,6 +103,7 @@
             <button type="submit" class="btn btn-secondary btn-sm">Refill (+{{.PackageSize}} units)</button>
         </form>
         <a href="/medications/{{.ID}}/edit" class="btn btn-secondary btn-sm">Edit</a>
+        <a href="/medications/{{.ID}}/ical" class="btn btn-secondary btn-sm">iCal</a>
         <form method="POST" action="/medications/{{.ID}}/delete"
               onsubmit="return confirm('Delete {{.Name}}?')">
             <button type="submit" class="btn btn-danger btn-sm">Delete</button>

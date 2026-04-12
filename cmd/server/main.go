@@ -63,6 +63,7 @@ func main() {
 		r.Post("/medications/{id}/supply", medHandler.UpdateSupply)
 		r.Post("/medications/{id}/ordered", medHandler.MarkOrdered)
 		r.Post("/medications/{id}/delete", medHandler.Delete)
+		r.Get("/medications/{id}/ical", medHandler.DownloadICAL)
 
 		if cfg.DebugMode {
 			r.Post("/debug/send-reminder", debugHandler.SendReminder)
