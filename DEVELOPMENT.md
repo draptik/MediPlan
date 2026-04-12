@@ -18,38 +18,9 @@ Verify:
 go version
 ```
 
-### Go tools
-
-Install lefthook (git hook manager), golangci-lint (linter), govulncheck (vulnerability scanner), golang-migrate (database migrations), and sqlc (SQL code generation):
-
-```bash
-go install github.com/evilmartians/lefthook@latest
-go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
-go install golang.org/x/vuln/cmd/govulncheck@latest
-go install -tags 'postgres' github.com/golang-migrate/migrate/v4/cmd/migrate@latest
-go install github.com/sqlc-dev/sqlc/cmd/sqlc@latest
-```
-
-Binaries are installed to `~/go/bin`. Ensure it is on your `$PATH`:
-
-```bash
-# Add to ~/.bashrc or ~/.zshrc
-export PATH="$PATH:$(go env GOPATH)/bin"
-```
-
-Verify:
-
-```bash
-lefthook version
-golangci-lint version
-govulncheck -version
-migrate --version
-sqlc version
-```
-
 ### mise
 
-Install [mise](https://mise.jdx.dev) to manage project-local tools (currently git-cliff):
+Install [mise](https://mise.jdx.dev) to manage project-local tools (golangci-lint, git-cliff):
 
 ```bash
 # Arch Linux
@@ -73,6 +44,43 @@ eval "$(mise activate bash)"  # bash
 ```
 
 After cloning, run `mise install` once (see [Git hooks](#git-hooks) below) to install all project tools.
+
+Tool versions are pinned in `.mise.toml` to match CI exactly. **Do not install golangci-lint via `go install`** — see [note below](#note-go-tool-and-golangci-lint).
+
+### Go tools
+
+Install lefthook (git hook manager), govulncheck (vulnerability scanner), golang-migrate (database migrations), and sqlc (SQL code generation):
+
+```bash
+go install github.com/evilmartians/lefthook@latest
+go install golang.org/x/vuln/cmd/govulncheck@latest
+go install -tags 'postgres' github.com/golang-migrate/migrate/v4/cmd/migrate@latest
+go install github.com/sqlc-dev/sqlc/cmd/sqlc@latest
+```
+
+Binaries are installed to `~/go/bin`. Ensure it is on your `$PATH`:
+
+```bash
+# Add to ~/.bashrc or ~/.zshrc
+export PATH="$PATH:$(go env GOPATH)/bin"
+```
+
+Verify:
+
+```bash
+lefthook version
+govulncheck -version
+migrate --version
+sqlc version
+```
+
+#### Note: `go tool` and golangci-lint
+
+Go 1.24 introduced a `tool` directive in `go.mod` that pins CLI tool versions alongside the module — the equivalent of `devDependencies` in `package.json`. Running `go install tool` installs all pinned tools at their declared versions.
+
+golangci-lint is intentionally excluded from this mechanism. It vendors its own dependency tree to guarantee reproducible lint results regardless of the host module's dependencies. Installing it via `go get -tool` would merge its dependencies into `go.sum`, which can cause version conflicts and produce a binary that behaves differently from the official release. The golangci-lint maintainers [explicitly recommend against `go install`](https://golangci-lint.run/welcome/install/) for this reason.
+
+mise installs the official pre-built binary directly, so the version in `.mise.toml` is guaranteed to match CI.
 
 ### markdownlint-cli2
 
