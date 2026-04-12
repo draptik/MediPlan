@@ -10,9 +10,16 @@ body = """
 ### {{ group }}
 
 {% for commit in commits %}\
-- {{ commit.message | trim }}
+- {{ commit.message | trim | split(pat="\n") | first | split(pat=": ") | slice(start=1) | join(sep=": ") | capitalize }}
 {% endfor %}
-{% endfor %}\n
+{% endfor %}\
+{% if previous.version %}\
+
+---
+
+**Full Changelog**: \
+https://github.com/draptik/MediPlan/compare/{{ previous.version }}...{{ version }}
+{% endif %}\
 """
 trim = true
 footer = ""
@@ -21,13 +28,13 @@ footer = ""
 conventional_commits = false
 filter_unconventional = false
 commit_parsers = [
-  { message = "^✨", group = "Features" },
+  { message = "^✨", group = "New Features" },
   { message = "^🐛", group = "Bug Fixes" },
   { message = "^🔒", group = "Security" },
   { message = "^♻️", group = "Refactoring" },
   { message = "^✅", group = "Tests" },
   { message = "^📝", group = "Documentation" },
-  { message = "^💄", group = "Style" },
+  { message = "^💄", group = "UI Changes" },
   { message = "^🔧", group = "Maintenance" },
   { message = "^🚀", skip = true },
 ]
