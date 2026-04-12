@@ -19,4 +19,4 @@ Go · Chi · HTMX · PostgreSQL · sqlc · golang-migrate · robfig/cron · Gmai
 
 - [Product specification](SPEC.md)
 - [Development setup](DEVELOPMENT.md)
-- [Deployment (Podman Quadlets)](deploy/README.md)
+- [Deployment](deploy/README.md)
