@@ -10,7 +10,7 @@ body = """
 ### {{ group }}
 
 {% for commit in commits %}\
-- {{ commit.message | trim | split(pat="\n") | first | split(pat=": ") | slice(start=1) | join(sep=": ") | capitalize }}
+- {{ commit.message | trim | split(pat="\n") | first }}{% if commit.remote.pr_number %} ([#{{ commit.remote.pr_number }}](https://github.com/draptik/MediPlan/pull/{{ commit.remote.pr_number }})){% endif %}
 {% endfor %}
 {% endfor %}\
 {% if previous.version %}\
@@ -23,6 +23,10 @@ https://github.com/draptik/MediPlan/compare/{{ previous.version }}...{{ version 
 """
 trim = true
 footer = ""
+
+[remote.github]
+owner = "draptik"
+repo = "MediPlan"
 
 [git]
 conventional_commits = false
