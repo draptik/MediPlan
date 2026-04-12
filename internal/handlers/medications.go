@@ -31,6 +31,8 @@ type MedicationView struct {
 	CurrentSupply  int // shadows db.Medication.CurrentSupply
 	Status         string // "ok", "warning", "critical"
 	Snoozed        bool
+	ExpirationDate time.Time
+	ThresholdDate  time.Time
 }
 
 
@@ -52,6 +54,8 @@ func toView(m db.Medication, now time.Time) MedicationView {
 		CurrentSupply:  int(supply.Float64),
 		Status:         medicationStatus(days, m.ReorderThresholdDays),
 		Snoozed:        snoozed,
+		ExpirationDate: now.AddDate(0, 0, days),
+		ThresholdDate:  now.AddDate(0, 0, days-int(m.ReorderThresholdDays)),
 	}
 }
 

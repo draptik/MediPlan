@@ -32,6 +32,8 @@
         <tr>
             <th style="text-align:left; padding:0.5rem; border-bottom:1px solid #ccc;">Name</th>
             <th style="text-align:right; padding:0.5rem; border-bottom:1px solid #ccc;">Days left</th>
+            <th style="text-align:center; padding:0.5rem; border-bottom:1px solid #ccc;">Threshold date</th>
+            <th style="text-align:center; padding:0.5rem; border-bottom:1px solid #ccc;">Expiration date</th>
             <th style="text-align:left; padding:0.5rem; border-bottom:1px solid #ccc;">Status</th>
             <th style="text-align:center; padding:0.5rem; border-bottom:1px solid #ccc;">Actions</th>
         </tr>
@@ -44,6 +46,8 @@
             {{if .Notes}}<br><small style="color:var(--text-muted)">{{.Notes}}</small>{{end}}
         </td>
         <td style="text-align:right; padding:0.5rem;">{{.DaysRemaining}}</td>
+        <td style="text-align:center; padding:0.5rem;">{{.ThresholdDate.Format "2006-01-02"}}</td>
+        <td style="text-align:center; padding:0.5rem;">{{.ExpirationDate.Format "2006-01-02"}}</td>
         <td style="padding:0.5rem;">
             {{if eq .Status "critical"}}🔴 Out{{else if eq .Status "warning"}}🟡 Reorder{{else}}🟢 OK{{end}}
             {{if .Snoozed}} — <em>ordered</em>{{end}}
@@ -84,7 +88,9 @@
     </div>
     {{if .Notes}}<div class="med-card-notes">{{.Notes}}</div>{{end}}
     <dl class="med-card-stats">
-        <dt>Days left</dt>    <dd>{{.DaysRemaining}}</dd>
+        <dt>Days left</dt>      <dd>{{.DaysRemaining}}</dd>
+        <dt>Threshold date</dt> <dd>{{.ThresholdDate.Format "2006-01-02"}}</dd>
+        <dt>Expiration date</dt><dd>{{.ExpirationDate.Format "2006-01-02"}}</dd>
     </dl>
     <div class="med-card-actions">
         <form method="POST" action="/medications/{{.ID}}/ordered">
