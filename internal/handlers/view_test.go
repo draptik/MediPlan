@@ -154,6 +154,92 @@ func TestToView_Dates(t *testing.T) {
 	})
 }
 
+func view(name, status string, days int) MedicationView {
+	return MedicationView{
+		Medication:    db.Medication{Name: name},
+		Status:        status,
+		DaysRemaining: days,
+	}
+}
+
+func names(views []MedicationView) []string {
+	out := make([]string, len(views))
+	for i, v := range views {
+		out[i] = v.Name
+	}
+	return out
+}
+
+func TestSortMedicationViews(t *testing.T) {
+	tests := []struct {
+		name  string
+		input []MedicationView
+		want  []string
+	}{
+		{
+			name: "critical before warning before ok",
+			input: []MedicationView{
+				view("OkMed", "ok", 30),
+				view("WarnMed", "warning", 5),
+				view("CritMed", "critical", 0),
+			},
+			want: []string{"CritMed", "WarnMed", "OkMed"},
+		},
+		{
+			name: "same status sorted by days ascending",
+			input: []MedicationView{
+				view("Med30", "warning", 30),
+				view("Med5", "warning", 5),
+				view("Med10", "warning", 10),
+			},
+			want: []string{"Med5", "Med10", "Med30"},
+		},
+		{
+			name: "same status and days sorted by name",
+			input: []MedicationView{
+				view("Zinc", "ok", 20),
+				view("Aspirin", "ok", 20),
+				view("Melatonin", "ok", 20),
+			},
+			want: []string{"Aspirin", "Melatonin", "Zinc"},
+		},
+		{
+			name: "status beats days — critical with many days comes before ok with few days",
+			input: []MedicationView{
+				view("OkLow", "ok", 1),
+				view("CritHigh", "critical", 100),
+			},
+			want: []string{"CritHigh", "OkLow"},
+		},
+		{
+			name: "stable sort preserves original order for equal entries",
+			input: []MedicationView{
+				view("Alpha", "ok", 10),
+				view("Alpha", "ok", 10),
+			},
+			want: []string{"Alpha", "Alpha"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			sortMedicationViews(tt.input)
+			got := names(tt.input)
+
+			if len(got) != len(tt.want) {
+				t.Fatalf("len = %d, want %d", len(got), len(tt.want))
+			}
+
+			for i := range got {
+				if got[i] != tt.want[i] {
+					t.Errorf("position %d: got %q, want %q (full order: %v)", i, got[i], tt.want[i], got)
+					break
+				}
+			}
+		})
+	}
+}
+
 func TestToView_Snoozed(t *testing.T) {
 	t.Run("not snoozed when OrderedAt is zero", func(t *testing.T) {
 		m := medication(30, 30, 1, 7, viewBaseTime)

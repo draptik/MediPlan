@@ -4,6 +4,7 @@ package handlers
 import (
 	"context"
 	"net/http"
+	"slices"
 	"strconv"
 	"time"
 
@@ -12,6 +13,26 @@ import (
 
 	"github.com/draptik/mediplan/internal/db"
 )
+
+var statusOrder = map[string]int{"critical": 0, "warning": 1, "ok": 2}
+
+func sortMedicationViews(views []MedicationView) {
+	slices.SortStableFunc(views, func(a, b MedicationView) int {
+		if d := statusOrder[a.Status] - statusOrder[b.Status]; d != 0 {
+			return d
+		}
+		if d := a.DaysRemaining - b.DaysRemaining; d != 0 {
+			return d
+		}
+		if a.Name < b.Name {
+			return -1
+		}
+		if a.Name > b.Name {
+			return 1
+		}
+		return 0
+	})
+}
 
 
 type MedicationHandler struct {
@@ -66,10 +87,13 @@ func (h *MedicationHandler) Dashboard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	now := time.Now()
 	views := make([]MedicationView, len(meds))
 	for i, m := range meds {
-		views[i] = toView(m, time.Now())
+		views[i] = toView(m, now)
 	}
+
+	sortMedicationViews(views)
 
 	render(w, "dashboard", map[string]any{
 		"Medications": views,
