@@ -50,3 +50,13 @@ func TestBuildICAL_SummariesContainName(t *testing.T) {
 		t.Errorf("expected medication name in both event summaries, got:\n%s", out)
 	}
 }
+
+func TestBuildICAL_SummariesHavePillEmoji(t *testing.T) {
+	out := buildICAL("Aspirin", icalThreshold, icalExpiry)
+
+	for _, want := range []string{"SUMMARY:💊 Reorder:", "SUMMARY:💊 Expiration:"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("expected %q in iCal output, got:\n%s", want, out)
+		}
+	}
+}

@@ -25,13 +25,13 @@ func buildICAL(name string, thresholdDate, expirationDate time.Time) string {
 	writeEvent(&b, fmt.Sprintf("reorder-%s@mediplan", slug(name)),
 		dtstamp,
 		thresholdDate.Format("20060102"),
-		fmt.Sprintf("Reorder: %s", name),
+		fmt.Sprintf("💊 Reorder: %s", name),
 	)
 
 	writeEvent(&b, fmt.Sprintf("expiry-%s@mediplan", slug(name)),
 		dtstamp,
 		expirationDate.Format("20060102"),
-		fmt.Sprintf("Expiration: %s", name),
+		fmt.Sprintf("💊 Expiration: %s", name),
 	)
 
 	b.WriteString("END:VCALENDAR\r\n")
