@@ -3,6 +3,7 @@ package cron
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"time"
 
@@ -24,7 +25,8 @@ func Start(cfg *config.Config, queries *db.Queries) *cron.Cron {
 
 	c := cron.New(cron.WithLocation(loc))
 
-	_, err = c.AddFunc("0 8 * * *", func() {
+	cronExpr := fmt.Sprintf("%d %d * * *", cfg.NotifyMinute, cfg.NotifyHour)
+	_, err = c.AddFunc(cronExpr, func() {
 		runReminder(cfg, queries)
 	})
 	if err != nil {
@@ -32,7 +34,7 @@ func Start(cfg *config.Config, queries *db.Queries) *cron.Cron {
 	}
 
 	c.Start()
-	log.Printf("[cron] reminder job scheduled daily at 08:00 %s", loc)
+	log.Printf("[cron] reminder job scheduled daily at %02d:%02d %s", cfg.NotifyHour, cfg.NotifyMinute, loc)
 
 	return c
 }

@@ -4,6 +4,45 @@ import (
 	"testing"
 )
 
+// --- parseNotifyTime ---
+
+func TestParseNotifyTime_ValidValues(t *testing.T) {
+	tests := []struct {
+		input          string
+		wantHour, wantMinute int
+	}{
+		{"08:00", 8, 0},
+		{"00:00", 0, 0},
+		{"23:59", 23, 59},
+		{"14:30", 14, 30},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.input, func(t *testing.T) {
+			h, m, err := parseNotifyTime(tt.input)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if h != tt.wantHour || m != tt.wantMinute {
+				t.Errorf("got %d:%02d, want %d:%02d", h, m, tt.wantHour, tt.wantMinute)
+			}
+		})
+	}
+}
+
+func TestParseNotifyTime_InvalidValues(t *testing.T) {
+	invalid := []string{"8am", "8:00pm", "24:00", "08:60", "abc", "", ":00", "08:"}
+
+	for _, s := range invalid {
+		t.Run(s, func(t *testing.T) {
+			_, _, err := parseNotifyTime(s)
+			if err == nil {
+				t.Errorf("expected error for %q, got nil", s)
+			}
+		})
+	}
+}
+
 // --- getEnv ---
 
 func TestGetEnv_ReturnsSetValue(t *testing.T) {
@@ -91,6 +130,7 @@ func TestLoad_DefaultValues(t *testing.T) {
 	t.Setenv("APP_URL", "")
 	t.Setenv("TIMEZONE", "")
 	t.Setenv("DEBUG_MODE", "")
+	t.Setenv("NOTIFY_TIME", "")
 
 	cfg := Load()
 
@@ -109,6 +149,68 @@ func TestLoad_DefaultValues(t *testing.T) {
 	if cfg.DebugMode {
 		t.Error("DebugMode should be false by default")
 	}
+
+	if cfg.NotifyHour != 8 {
+		t.Errorf("NotifyHour = %d, want 8 (default)", cfg.NotifyHour)
+	}
+
+	if cfg.NotifyMinute != 0 {
+		t.Errorf("NotifyMinute = %d, want 0 (default)", cfg.NotifyMinute)
+	}
+}
+
+func TestLoad_NotifyTime_CustomValue(t *testing.T) {
+	setRequiredEnvVars(t)
+	t.Setenv("NOTIFY_TIME", "14:30")
+
+	cfg := Load()
+
+	if cfg.NotifyHour != 14 {
+		t.Errorf("NotifyHour = %d, want 14", cfg.NotifyHour)
+	}
+
+	if cfg.NotifyMinute != 30 {
+		t.Errorf("NotifyMinute = %d, want 30", cfg.NotifyMinute)
+	}
+}
+
+func TestLoad_NotifyTime_InvalidFormat(t *testing.T) {
+	setRequiredEnvVars(t)
+	t.Setenv("NOTIFY_TIME", "8am")
+
+	defer func() {
+		if r := recover(); r == nil {
+			t.Error("expected panic for invalid NOTIFY_TIME format, got none")
+		}
+	}()
+
+	Load()
+}
+
+func TestLoad_NotifyTime_HourOutOfRange(t *testing.T) {
+	setRequiredEnvVars(t)
+	t.Setenv("NOTIFY_TIME", "25:00")
+
+	defer func() {
+		if r := recover(); r == nil {
+			t.Error("expected panic for out-of-range hour, got none")
+		}
+	}()
+
+	Load()
+}
+
+func TestLoad_NotifyTime_MinuteOutOfRange(t *testing.T) {
+	setRequiredEnvVars(t)
+	t.Setenv("NOTIFY_TIME", "08:60")
+
+	defer func() {
+		if r := recover(); r == nil {
+			t.Error("expected panic for out-of-range minute, got none")
+		}
+	}()
+
+	Load()
 }
 
 func TestLoad_RequiredFieldsMapped(t *testing.T) {
