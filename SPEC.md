@@ -28,7 +28,7 @@ Each medication record contains:
 
 ## Reminder Logic
 
-- Daily cron job runs at **08:00 Europe/Berlin**
+- Daily cron job runs at the time configured by `NOTIFY_TIME` (default **08:00**), interpreted in the `TIMEZONE` timezone
 - Sends one email listing **all** medications at or below their threshold
 - Repeats daily until resolved
 - If projected supply ≤ 0: reminder continues with urgent subject line
