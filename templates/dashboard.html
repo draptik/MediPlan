@@ -12,7 +12,6 @@
 </nav>
 
 <h2>Medications</h2>
-<p><a href="/medications/add" class="btn btn-primary">+ Add medication</a></p>
 
 {{if .DebugMode}}
 <form method="POST" action="/debug/send-reminder" style="display:inline;">
@@ -23,7 +22,7 @@
 {{end}}
 
 {{if not .Medications}}
-<p>No medications yet. <a href="/medications/add">Add one</a>.</p>
+<p>No medications yet.</p>
 {{else}}
 
 {{/* Desktop table */}}
@@ -114,4 +113,6 @@
 </div>
 
 {{end}}
+
+<p><a href="/medications/add" class="btn btn-primary">+ Add medication</a></p>
 {{end}}
