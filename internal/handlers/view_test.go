@@ -1,7 +1,10 @@
 package handlers
 
 import (
+	"bytes"
+	"html/template"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -282,6 +285,66 @@ func TestToView_Snoozed(t *testing.T) {
 
 		if v.Snoozed {
 			t.Error("Snoozed = true, want false at exactly 7 days (boundary is exclusive)")
+		}
+	})
+}
+
+func renderDashboard(t *testing.T, views []MedicationView) string {
+	t.Helper()
+	t.Chdir("../..")
+	tmpl, err := template.ParseFiles("templates/base.html", "templates/dashboard.html")
+	if err != nil {
+		t.Fatalf("parse templates: %v", err)
+	}
+	data := struct {
+		Medications []MedicationView
+		DebugMode   bool
+	}{Medications: views}
+	var buf bytes.Buffer
+	if err := tmpl.ExecuteTemplate(&buf, "base.html", data); err != nil {
+		t.Fatalf("execute template: %v", err)
+	}
+	return buf.String()
+}
+
+func TestDashboard_OrderedButtonRendering(t *testing.T) {
+	base := medication(30, 30, 1, 7, viewBaseTime)
+
+	t.Run("not snoozed: shows cart icon and Order button on mobile", func(t *testing.T) {
+		v := toView(base, viewBaseTime)
+		html := renderDashboard(t, []MedicationView{v})
+
+		if !strings.Contains(html, `href="#icon-cart"`) {
+			t.Error("expected #icon-cart use when not snoozed")
+		}
+		if strings.Contains(html, `href="#icon-hourglass"`) {
+			t.Error("unexpected #icon-hourglass use when not snoozed")
+		}
+		if !strings.Contains(html, ">Order<") {
+			t.Error("expected mobile button text 'Order' when not snoozed")
+		}
+		if !strings.Contains(html, "visibility:hidden") {
+			t.Error("expected '— ordered' text to be hidden when not snoozed")
+		}
+	})
+
+	t.Run("snoozed: shows hourglass icon and Ordered button on mobile", func(t *testing.T) {
+		m := base
+		m.OrderedAt = orderedAt(viewBaseTime.Add(-24 * time.Hour))
+		v := toView(m, viewBaseTime)
+		html := renderDashboard(t, []MedicationView{v})
+
+		if !strings.Contains(html, `href="#icon-hourglass"`) {
+			t.Error("expected #icon-hourglass use when snoozed")
+		}
+		if strings.Contains(html, `href="#icon-cart"`) {
+			t.Error("unexpected #icon-cart use when snoozed")
+		}
+		if !strings.Contains(html, "Ordered ⏳") {
+			t.Error("expected mobile button text 'Ordered ⏳' when snoozed")
+		}
+		if strings.Contains(html, "visibility:hidden") {
+			t.Error("expected '— ordered' text to be visible when snoozed")
 		}
 	})
 }

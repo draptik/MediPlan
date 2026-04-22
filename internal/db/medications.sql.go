@@ -114,7 +114,7 @@ func (q *Queries) ListMedications(ctx context.Context) ([]Medication, error) {
 
 const markOrdered = `-- name: MarkOrdered :one
 UPDATE medications
-SET ordered_at = now()
+SET ordered_at = CASE WHEN ordered_at IS NOT NULL THEN NULL ELSE now() END
 WHERE id = $1
 RETURNING id, name, current_supply, daily_dose, reorder_threshold_days, notes, last_updated, ordered_at, package_size
 `
