@@ -33,7 +33,7 @@
             <th style="text-align:right; padding:0.5rem; border-bottom:1px solid #ccc;">Days left</th>
             <th style="text-align:center; padding:0.5rem; border-bottom:1px solid #ccc;">Threshold date</th>
             <th style="text-align:center; padding:0.5rem; border-bottom:1px solid #ccc;">Expiration date</th>
-            <th style="text-align:left; padding:0.5rem; border-bottom:1px solid #ccc;">Status</th>
+            <th style="text-align:left; padding:0.5rem; border-bottom:1px solid #ccc; width:1%; white-space:nowrap;">Status</th>
             <th style="text-align:center; padding:0.5rem; border-bottom:1px solid #ccc;">Actions</th>
         </tr>
     </thead>
@@ -47,7 +47,7 @@
         <td style="text-align:right; padding:0.5rem;">{{.DaysRemaining}}</td>
         <td style="text-align:center; padding:0.5rem;">{{.ThresholdDate.Format "2006-01-02"}}</td>
         <td style="text-align:center; padding:0.5rem;">{{.ExpirationDate.Format "2006-01-02"}}</td>
-        <td style="padding:0.5rem;">
+        <td style="padding:0.5rem; white-space:nowrap;">
             {{if eq .Status "critical"}}🔴 Out{{else if eq .Status "warning"}}🟡 Reorder{{else}}🟢 OK{{end}}
             <em style="{{if not .Snoozed}}visibility:hidden;{{end}}"> — ordered</em>
         </td>
