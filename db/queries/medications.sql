@@ -29,7 +29,7 @@ RETURNING *;
 
 -- name: MarkOrdered :one
 UPDATE medications
-SET ordered_at = now()
+SET ordered_at = CASE WHEN ordered_at IS NOT NULL THEN NULL ELSE now() END
 WHERE id = $1
 RETURNING *;
 
