@@ -4,6 +4,7 @@
   "timezone": "Europe/Berlin",
   "schedule": ["after 12pm and before 6pm on friday"],
   "labels": ["dependencies"],
+  "ignoreDeps": ["golangci/golangci-lint"],
   "packageRules": [
     {
       "matchManagers": ["gomod"],
