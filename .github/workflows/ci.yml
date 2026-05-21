@@ -39,7 +39,7 @@ jobs:
       - name: golangci-lint
         uses: golangci/golangci-lint-action@1e7e51e771db61008b38414a730f564565cf7c20 # v9
         with:
-          version: c0d3ddc9cf3faa61a4e378e879ece580256d76e5 # v2.12.2
+          version: v2.12.2
 
   js:
     name: JS lint and browser tests
