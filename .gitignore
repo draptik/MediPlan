@@ -1,6 +1,7 @@
 # Binaries
 /bin/
 mediplan
+server
 
 # Environment
 .env
@@ -12,6 +13,9 @@ vendor/
 .idea/
 .vscode/
 *.swp
+
+# Claude Code
+.claude/scheduled_tasks.lock
 
 # Node / Playwright
 node_modules/
