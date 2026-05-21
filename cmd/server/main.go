@@ -47,6 +47,8 @@ func main() {
 	r.Use(chimiddleware.Logger)
 	r.Use(chimiddleware.Recoverer)
 
+	r.Handle("/static/*", http.StripPrefix("/static/", http.FileServer(http.Dir("static"))))
+
 	r.Get("/login", authHandler.LoginPage)
 	r.Post("/login", authHandler.Login)
 
