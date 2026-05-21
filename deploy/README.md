@@ -15,6 +15,25 @@ ansible-playbook playbooks/mediplan-setup.yml
 
 The playbook handles GHCR authentication, pulls the new image, updates the Quadlet files, and restarts the app.
 
+## PostgreSQL Major Version Upgrade
+
+Major PostgreSQL version upgrades (e.g. 17 → 18) require a dump/restore cycle — the on-disk
+format is incompatible between major versions. Use the dedicated Ansible playbook in the
+`homeserver-setup` repo:
+
+```bash
+ansible-playbook playbooks/mediplan-upgrade-postgres.yml
+```
+
+The playbook: takes a fresh backup, stops the app and db, destroys the old volume, starts a
+fresh db at the new version, restores the dump, and smoke-tests the app.
+
+**Volume mount path changed in PostgreSQL 18.** The official postgres Docker image changed its
+data directory layout starting with v18. The Quadlet volume must be mounted at
+`/var/lib/postgresql` (not `/var/lib/postgresql/data`). PostgreSQL 18+ stores data in a
+versioned subdirectory (`/var/lib/postgresql/18/docker`) and refuses to start if a volume is
+mounted at the old `/data` path.
+
 ## Database Backups
 
 Daily `pg_dump` backups are written to `~/mediplan/backups/` by a systemd timer (also deployed by Ansible).
