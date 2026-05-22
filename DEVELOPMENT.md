@@ -270,6 +270,59 @@ mise use git-cliff@2.12.0
 
 This updates `.mise.toml` in the project root.
 
+## Deployment: upgrading PostgreSQL major version
+
+Podman cannot start a new Postgres major version against an existing data volume — the data directory format is incompatible. A clean migration is required.
+
+**Important:** the quadlet volume must mount to `/var/lib/postgresql` (not `/var/lib/postgresql/data`). Postgres 18 will not start if the mount point is the `data` subdirectory.
+
+### Procedure
+
+1. **Dump from the running old version** (example: Postgres 17):
+
+   ```bash
+   podman exec mediplan-db pg_dump -U mediplan -F c mediplan > /tmp/mediplan-backup.dump
+   ls -lh /tmp/mediplan-backup.dump   # verify non-empty
+   ```
+
+2. **Stop services and remove the old volume:**
+
+   ```bash
+   systemctl --user stop mediplan-app mediplan-db
+   podman volume rm systemd-mediplan-postgres
+   ```
+
+   Note: Podman quadlets prefix the volume name with `systemd-` — the actual volume is `systemd-mediplan-postgres`, not `mediplan-postgres.volume`.
+
+3. **Update the quadlet image** in `~/.config/containers/systemd/mediplan-db.container`:
+
+   ```bash
+   sed -i 's/postgres:17-alpine/postgres:18-alpine/' ~/.config/containers/systemd/mediplan-db.container
+   ```
+
+   Verify the volume line reads:
+
+   ```ini
+   Volume=mediplan-postgres.volume:/var/lib/postgresql
+   ```
+
+4. **Start fresh Postgres and restore:**
+
+   ```bash
+   systemctl --user daemon-reload
+   systemctl --user start mediplan-db
+   sleep 10
+   podman exec -i mediplan-db pg_restore -U mediplan -d mediplan -F c < /tmp/mediplan-backup.dump
+   ```
+
+5. **Start the app:**
+
+   ```bash
+   systemctl --user start mediplan-app
+   ```
+
+   The `schema_migrations` table is included in the dump, so golang-migrate will not re-run migrations.
+
 ## Running checks manually
 
 ```bash
