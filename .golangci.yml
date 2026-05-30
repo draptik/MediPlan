@@ -1,6 +1,27 @@
 version: "2"
 
+# Linters check for bugs and style problems. Run with: golangci-lint run
 linters:
+  # "standard" = errcheck, govet, ineffassign, staticcheck, unused.
+  # staticcheck (v2) also covers the former gosimple and stylecheck checks.
+  default: standard
+  enable:
+    - misspell # common misspellings in comments/strings
+    - gocritic # opinionated correctness and style checks
+  exclusions:
+    paths:
+      - node_modules
+
+# Formatters normalize layout. Check with: golangci-lint run
+# Auto-fix with: golangci-lint fmt
+formatters:
+  enable:
+    - gofumpt # stricter superset of gofmt
+    - goimports # group and tidy imports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/draptik/mediplan
   exclusions:
     paths:
       - node_modules

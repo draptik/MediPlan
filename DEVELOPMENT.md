@@ -111,9 +111,9 @@ lefthook install
 
 This sets up a pre-commit hook that runs on every commit:
 
-- `gofmt` — checks formatting
+- `golangci-lint fmt` — auto-formats staged Go files (gofumpt + goimports) and re-stages them
 - `go vet` — static analysis
-- `golangci-lint` — comprehensive linting (see `.golangci-lint.yml`)
+- `golangci-lint run` — comprehensive linting **and** formatting checks (see `.golangci.yml`)
 - `markdownlint-cli2` — markdown linting (see `.markdownlint-cli2.yaml`)
 
 ## Gmail SMTP setup
@@ -326,8 +326,8 @@ Podman cannot start a new Postgres major version against an existing data volume
 ## Running checks manually
 
 ```bash
-# Format
-gofmt -w ./...
+# Format (auto-fix: gofumpt + goimports)
+golangci-lint fmt
 
 # Vet
 go vet ./...
@@ -338,7 +338,7 @@ go test ./...
 # Vulnerability check
 govulncheck ./...
 
-# Lint
+# Lint (also reports any formatting issues)
 golangci-lint run
 
 # Markdown lint

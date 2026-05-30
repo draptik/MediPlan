@@ -167,37 +167,37 @@ func TestSupplyCalculation(t *testing.T) {
 		wantStatus  string
 	}{
 		{
-			name: "fresh stock, no consumption",
+			name:   "fresh stock, no consumption",
 			supply: 30, dose: 1, threshold: 7, elapsedDays: 0,
 			wantUnits: 30, wantDays: 30, wantStatus: "ok",
 		},
 		{
-			name: "after one day",
+			name:   "after one day",
 			supply: 30, dose: 1, threshold: 7, elapsedDays: 1,
 			wantUnits: 29, wantDays: 29, wantStatus: "ok",
 		},
 		{
-			name: "within warning threshold",
+			name:   "within warning threshold",
 			supply: 10, dose: 1, threshold: 7, elapsedDays: 4,
 			wantUnits: 6, wantDays: 6, wantStatus: "warning",
 		},
 		{
-			name: "exactly at threshold boundary",
+			name:   "exactly at threshold boundary",
 			supply: 14, dose: 1, threshold: 7, elapsedDays: 7,
 			wantUnits: 7, wantDays: 7, wantStatus: "warning",
 		},
 		{
-			name: "supply depleted",
+			name:   "supply depleted",
 			supply: 5, dose: 1, threshold: 7, elapsedDays: 5,
 			wantUnits: 0, wantDays: 0, wantStatus: "critical",
 		},
 		{
-			name: "higher dose depletes faster",
+			name:   "higher dose depletes faster",
 			supply: 30, dose: 3, threshold: 7, elapsedDays: 10,
 			wantUnits: 0, wantDays: 0, wantStatus: "critical",
 		},
 		{
-			name: "time-of-day shift must not change result",
+			name:   "time-of-day shift must not change result",
 			supply: 30, dose: 1, threshold: 7, elapsedDays: 1,
 			wantUnits: 29, wantDays: 29, wantStatus: "ok",
 		},

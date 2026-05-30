@@ -33,7 +33,6 @@ func validEditForm() url.Values {
 func TestParseMedicationForm_ValidInput(t *testing.T) {
 	r := formRequest(validForm())
 	params, err := parseMedicationForm(r)
-
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}

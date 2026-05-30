@@ -2,8 +2,10 @@ pre-commit:
   commands:
     go-fmt:
       glob: "*.go"
-      run: gofmt -l {staged_files}
-      fail_text: "Run gofmt to fix formatting"
+      # Auto-format staged Go files (gofumpt + goimports per .golangci.yml) and
+      # re-stage the result, so formatting never blocks a commit.
+      run: golangci-lint fmt {staged_files}
+      stage_fixed: true
 
     go-vet:
       glob: "*.go"
