@@ -8,7 +8,7 @@ import (
 
 func TestParseNotifyTime_ValidValues(t *testing.T) {
 	tests := []struct {
-		input          string
+		input                string
 		wantHour, wantMinute int
 	}{
 		{"08:00", 8, 0},

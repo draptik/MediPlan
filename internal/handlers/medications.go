@@ -41,7 +41,6 @@ func sortMedicationViews(views []MedicationView) {
 	})
 }
 
-
 type MedicationHandler struct {
 	queries   *db.Queries
 	debugMode bool
@@ -55,15 +54,14 @@ type MedicationView struct {
 	db.Medication
 	DaysRemaining      int
 	UnitsRemaining     int
-	PackageSize        int // shadows db.Medication.PackageSize
-	CurrentSupply      int // shadows db.Medication.CurrentSupply
+	PackageSize        int    // shadows db.Medication.PackageSize
+	CurrentSupply      int    // shadows db.Medication.CurrentSupply
 	Status             string // "ok", "warning", "critical"
 	Snoozed            bool
 	ExpirationDate     time.Time
 	ThresholdDate      time.Time
 	OrderedAtFormatted string // empty when not ordered
 }
-
 
 func toView(m db.Medication, now time.Time) MedicationView {
 	units := unitsRemaining(m, now)

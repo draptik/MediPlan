@@ -52,22 +52,22 @@ func TestToView_DaysAndStatus(t *testing.T) {
 		wantStatus string
 	}{
 		{
-			name: "ok: plenty of supply",
+			name:   "ok: plenty of supply",
 			supply: 30, dose: 1, threshold: 7, daysAgo: 0,
 			wantDays: 30, wantStatus: "ok",
 		},
 		{
-			name: "warning: at threshold",
+			name:   "warning: at threshold",
 			supply: 10, dose: 1, threshold: 7, daysAgo: 3,
 			wantDays: 7, wantStatus: "warning",
 		},
 		{
-			name: "critical: supply depleted",
+			name:   "critical: supply depleted",
 			supply: 3, dose: 1, threshold: 7, daysAgo: 3,
 			wantDays: 0, wantStatus: "critical",
 		},
 		{
-			name: "higher dose depletes faster",
+			name:   "higher dose depletes faster",
 			supply: 20, dose: 2, threshold: 7, daysAgo: 5,
 			wantDays: 5, wantStatus: "warning",
 		},

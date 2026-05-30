@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"net/http"
 
@@ -18,6 +19,12 @@ import (
 )
 
 func main() {
+	if err := run(); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func run() error {
 	if err := godotenv.Load(); err != nil {
 		log.Println("no .env file found, using environment variables")
 	}
@@ -25,12 +32,12 @@ func main() {
 	cfg := config.Load()
 
 	if err := db.RunMigrations(cfg.DatabaseURL); err != nil {
-		log.Fatalf("migrations failed: %v", err)
+		return fmt.Errorf("migrations failed: %w", err)
 	}
 
 	pool, err := db.Connect(context.Background(), cfg.DatabaseURL)
 	if err != nil {
-		log.Fatalf("database connection failed: %v", err)
+		return fmt.Errorf("database connection failed: %w", err)
 	}
 	defer pool.Close()
 
@@ -75,6 +82,8 @@ func main() {
 	log.Println("starting server on :8080")
 
 	if err := http.ListenAndServe(":8080", r); err != nil {
-		log.Fatalf("server error: %v", err)
+		return fmt.Errorf("server error: %w", err)
 	}
+
+	return nil
 }

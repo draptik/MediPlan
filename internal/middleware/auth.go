@@ -9,8 +9,10 @@ import (
 	"strings"
 )
 
-const sessionCookieName = "mediplan_session"
-const sessionValue = "authenticated"
+const (
+	sessionCookieName = "mediplan_session"
+	sessionValue      = "authenticated"
+)
 
 func signValue(secret, value string) string {
 	mac := hmac.New(sha256.New, []byte(secret))

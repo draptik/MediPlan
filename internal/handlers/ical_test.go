@@ -6,8 +6,10 @@ import (
 	"time"
 )
 
-var icalThreshold = time.Date(2026, 3, 10, 0, 0, 0, 0, time.UTC)
-var icalExpiry = time.Date(2026, 3, 17, 0, 0, 0, 0, time.UTC)
+var (
+	icalThreshold = time.Date(2026, 3, 10, 0, 0, 0, 0, time.UTC)
+	icalExpiry    = time.Date(2026, 3, 17, 0, 0, 0, 0, time.UTC)
+)
 
 func TestBuildICAL_Structure(t *testing.T) {
 	out := buildICAL("Aspirin", icalThreshold, icalExpiry)
