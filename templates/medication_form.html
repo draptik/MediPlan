@@ -46,6 +46,13 @@
         });
     </script>
     {{end}}
+    {{if .ID}}
+    <div style="margin-top:0.5rem;">
+        <label for="ordered_at">Ordered date</label><br>
+        <input type="date" id="ordered_at" name="ordered_at" value="{{.OrderedAt}}" max="{{.Today}}">
+        <small>(blank = not ordered)</small>
+    </div>
+    {{end}}
     <div style="margin-top:0.5rem;">
         <label for="notes">Notes (optional)</label><br>
         <input type="text" id="notes" name="notes" value="{{.Notes}}" style="width:20rem;">

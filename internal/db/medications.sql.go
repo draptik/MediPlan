@@ -136,6 +136,35 @@ func (q *Queries) MarkOrdered(ctx context.Context, id int64) (Medication, error)
 	return i, err
 }
 
+const setOrderedAt = `-- name: SetOrderedAt :one
+UPDATE medications
+SET ordered_at = $2
+WHERE id = $1
+RETURNING id, name, current_supply, daily_dose, reorder_threshold_days, notes, last_updated, ordered_at, package_size
+`
+
+type SetOrderedAtParams struct {
+	ID        int64              `json:"id"`
+	OrderedAt pgtype.Timestamptz `json:"ordered_at"`
+}
+
+func (q *Queries) SetOrderedAt(ctx context.Context, arg SetOrderedAtParams) (Medication, error) {
+	row := q.db.QueryRow(ctx, setOrderedAt, arg.ID, arg.OrderedAt)
+	var i Medication
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.CurrentSupply,
+		&i.DailyDose,
+		&i.ReorderThresholdDays,
+		&i.Notes,
+		&i.LastUpdated,
+		&i.OrderedAt,
+		&i.PackageSize,
+	)
+	return i, err
+}
+
 const updateMedication = `-- name: UpdateMedication :one
 UPDATE medications
 SET name                   = $2,
