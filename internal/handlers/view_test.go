@@ -326,6 +326,9 @@ func TestDashboard_OrderedButtonRendering(t *testing.T) {
 		if !strings.Contains(html, "visibility:hidden") {
 			t.Error("expected '— ordered' text to be hidden when not snoozed")
 		}
+		if strings.Contains(html, "Ordered 20") {
+			t.Error("expected ordered date not to appear in tooltip when not snoozed")
+		}
 	})
 
 	t.Run("snoozed: shows hourglass icon and Ordered button on mobile", func(t *testing.T) {
@@ -345,6 +348,9 @@ func TestDashboard_OrderedButtonRendering(t *testing.T) {
 		}
 		if strings.Contains(html, "visibility:hidden") {
 			t.Error("expected '— ordered' text to be visible when snoozed")
+		}
+		if !strings.Contains(html, "Ordered 20") {
+			t.Error("expected ordered date in tooltip when snoozed")
 		}
 	})
 }
