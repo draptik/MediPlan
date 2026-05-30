@@ -46,14 +46,15 @@ func NewMedicationHandler(queries *db.Queries, debugMode bool) *MedicationHandle
 
 type MedicationView struct {
 	db.Medication
-	DaysRemaining  int
-	UnitsRemaining int
-	PackageSize    int // shadows db.Medication.PackageSize
-	CurrentSupply  int // shadows db.Medication.CurrentSupply
-	Status         string // "ok", "warning", "critical"
-	Snoozed        bool
-	ExpirationDate time.Time
-	ThresholdDate  time.Time
+	DaysRemaining      int
+	UnitsRemaining     int
+	PackageSize        int // shadows db.Medication.PackageSize
+	CurrentSupply      int // shadows db.Medication.CurrentSupply
+	Status             string // "ok", "warning", "critical"
+	Snoozed            bool
+	ExpirationDate     time.Time
+	ThresholdDate      time.Time
+	OrderedAtFormatted string // empty when not ordered
 }
 
 
@@ -67,16 +68,22 @@ func toView(m db.Medication, now time.Time) MedicationView {
 	snoozed := m.OrderedAt.Valid &&
 		now.Sub(m.OrderedAt.Time) < 7*24*time.Hour
 
+	orderedAtFormatted := ""
+	if m.OrderedAt.Valid {
+		orderedAtFormatted = m.OrderedAt.Time.Format("2006-01-02")
+	}
+
 	return MedicationView{
-		Medication:     m,
-		DaysRemaining:  days,
-		UnitsRemaining: units,
-		PackageSize:    int(pkgSize.Float64),
-		CurrentSupply:  int(supply.Float64),
-		Status:         medicationStatus(days, m.ReorderThresholdDays),
-		Snoozed:        snoozed,
-		ExpirationDate: now.AddDate(0, 0, days),
-		ThresholdDate:  now.AddDate(0, 0, days-int(m.ReorderThresholdDays)),
+		Medication:         m,
+		DaysRemaining:      days,
+		UnitsRemaining:     units,
+		PackageSize:        int(pkgSize.Float64),
+		CurrentSupply:      int(supply.Float64),
+		Status:             medicationStatus(days, m.ReorderThresholdDays),
+		Snoozed:            snoozed,
+		ExpirationDate:     now.AddDate(0, 0, days),
+		ThresholdDate:      now.AddDate(0, 0, days-int(m.ReorderThresholdDays)),
+		OrderedAtFormatted: orderedAtFormatted,
 	}
 }
 

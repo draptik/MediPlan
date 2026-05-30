@@ -53,7 +53,7 @@
         </td>
         <td style="text-align:center; padding:0.5rem; white-space:nowrap;">
             <form method="POST" action="/medications/{{.ID}}/ordered" style="display:inline;">
-                <button class="action-btn{{if .Snoozed}} action-btn-ordered{{end}}" type="submit" title="{{if .Snoozed}}Ordered — waiting for delivery{{else}}Mark as ordered{{end}}">
+                <button class="action-btn{{if .Snoozed}} action-btn-ordered{{end}}" type="submit" title="{{if .Snoozed}}Ordered {{.OrderedAtFormatted}} — waiting for delivery{{else}}Mark as ordered{{end}}">
                     <svg class="icon"><use href="{{if .Snoozed}}#icon-hourglass{{else}}#icon-cart{{end}}"/></svg>
                 </button>
             </form>
@@ -96,7 +96,7 @@
     </dl>
     <div class="med-card-actions">
         <form method="POST" action="/medications/{{.ID}}/ordered">
-            <button type="submit" class="btn btn-secondary btn-sm{{if .Snoozed}} action-btn-ordered{{end}}">{{if .Snoozed}}Ordered ⏳{{else}}Order{{end}}</button>
+            <button type="submit" class="btn btn-secondary btn-sm{{if .Snoozed}} action-btn-ordered{{end}}" title="{{if .Snoozed}}Ordered {{.OrderedAtFormatted}} — waiting for delivery{{end}}">{{if .Snoozed}}Ordered ⏳{{else}}Order{{end}}</button>
         </form>
         <form method="POST" action="/medications/{{.ID}}/supply">
             <button type="submit" class="btn btn-secondary btn-sm">Refill (+{{.PackageSize}} units)</button>
