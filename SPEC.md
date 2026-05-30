@@ -24,7 +24,7 @@ Each medication record contains:
 | `package_size` | int | units per package, used for refill |
 | `notes` | string (optional) | free text, e.g. pharmacy info |
 | `last_updated` | timestamp | when supply was last set by user |
-| `ordered_at` | timestamp (nullable) | set when user clicks "I've ordered" |
+| `ordered_at` | timestamp (nullable) | set when user clicks "I've ordered"; also editable on the Edit form |
 
 ## Reminder Logic
 
@@ -40,7 +40,7 @@ Each medication record contains:
 1. **Login** — username/password form
 2. **Dashboard** — all medications listed, color-coded (green/yellow/red by days remaining)
 3. **Add medication** — form: name, package size, daily dose, threshold, notes (supply initialised to package size)
-4. **Edit medication** — same form pre-filled, plus current supply field
+4. **Edit medication** — same form pre-filled, plus current supply and ordered date fields (ordered date: blank clears the snooze, future dates rejected)
 5. **Update supply** — enter new pill count after refill, resets countdown
 6. **"I've ordered"** — per-medication button, sets 7-day snooze
 7. **Delete medication**

@@ -3,9 +3,11 @@ package handlers
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -15,6 +17,11 @@ import (
 )
 
 var statusOrder = map[string]int{"critical": 0, "warning": 1, "ok": 2}
+
+var (
+	errOrderedAtInvalid = errors.New("ordered date must be a valid date")
+	errOrderedAtFuture  = errors.New("ordered date cannot be in the future")
+)
 
 func sortMedicationViews(views []MedicationView) {
 	slices.SortStableFunc(views, func(a, b MedicationView) int {
@@ -155,11 +162,25 @@ func (h *MedicationHandler) EditPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	render(w, "medication_form", editFormData(med, time.Now()))
+}
+
+// editFormData builds the template data for the Edit form, pre-filled from med.
+//
+// CurrentSupply is the units remaining as of now, not the raw recorded value.
+// Saving the form re-anchors last_updated to now (via UpdateSupply), so using
+// the remaining count keeps the dashboard's days-remaining unchanged when the
+// user edits other fields (e.g. the ordered date) without touching the supply.
+func editFormData(med db.Medication, now time.Time) map[string]any {
 	pkgSize, _ := med.PackageSize.Float64Value()
 	dose, _ := med.DailyDose.Float64Value()
-	supply, _ := med.CurrentSupply.Float64Value()
 
-	render(w, "medication_form", map[string]any{
+	orderedAt := ""
+	if med.OrderedAt.Valid {
+		orderedAt = med.OrderedAt.Time.Format("2006-01-02")
+	}
+
+	return map[string]any{
 		"Title":         "Edit Medication",
 		"ID":            med.ID,
 		"Name":          med.Name,
@@ -167,8 +188,10 @@ func (h *MedicationHandler) EditPage(w http.ResponseWriter, r *http.Request) {
 		"DailyDose":     int(dose.Float64),
 		"Threshold":     med.ReorderThresholdDays,
 		"Notes":         med.Notes,
-		"CurrentSupply": int(supply.Float64),
-	})
+		"CurrentSupply": unitsRemaining(med, now),
+		"OrderedAt":     orderedAt,
+		"Today":         now.Format("2006-01-02"),
+	}
 }
 
 func (h *MedicationHandler) Edit(w http.ResponseWriter, r *http.Request) {
@@ -180,12 +203,13 @@ func (h *MedicationHandler) Edit(w http.ResponseWriter, r *http.Request) {
 
 	params, supplyVal, err := parseMedicationEditForm(r)
 	if err != nil {
-		render(w, "medication_form", map[string]any{
-			"Title": "Edit Medication",
-			"ID":    id,
-			"Error": err.Error(),
-		})
+		renderEditError(w, id, r, err)
+		return
+	}
 
+	orderedAt, err := parseOrderedAt(r.FormValue("ordered_at"), time.Now())
+	if err != nil {
+		renderEditError(w, id, r, err)
 		return
 	}
 
@@ -201,6 +225,7 @@ func (h *MedicationHandler) Edit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// UpdateSupply nulls ordered_at, so the edited ordered date is written afterwards.
 	if _, err := h.queries.UpdateSupply(context.Background(), db.UpdateSupplyParams{
 		ID:            id,
 		CurrentSupply: supplyVal,
@@ -209,7 +234,55 @@ func (h *MedicationHandler) Edit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if _, err := h.queries.SetOrderedAt(context.Background(), db.SetOrderedAtParams{
+		ID:        id,
+		OrderedAt: orderedAt,
+	}); err != nil {
+		http.Error(w, "failed to update ordered date", http.StatusInternalServerError)
+		return
+	}
+
 	http.Redirect(w, r, "/", http.StatusFound)
+}
+
+// renderEditError re-renders the Edit form with an error, preserving the
+// values the user submitted so they are not lost on a validation failure.
+func renderEditError(w http.ResponseWriter, id int64, r *http.Request, err error) {
+	render(w, "medication_form", map[string]any{
+		"Title":         "Edit Medication",
+		"ID":            id,
+		"Error":         err.Error(),
+		"Name":          r.FormValue("name"),
+		"PackageSize":   r.FormValue("package_size"),
+		"DailyDose":     r.FormValue("dose"),
+		"Threshold":     r.FormValue("threshold"),
+		"Notes":         r.FormValue("notes"),
+		"CurrentSupply": r.FormValue("current_supply"),
+		"OrderedAt":     r.FormValue("ordered_at"),
+		"Today":         time.Now().Format("2006-01-02"),
+	})
+}
+
+// parseOrderedAt parses the ordered-date form field. An empty value clears the
+// snooze (NULL). A date is stored at noon UTC so it round-trips to the same
+// calendar day when displayed. Dates after today are rejected.
+func parseOrderedAt(v string, now time.Time) (pgtype.Timestamptz, error) {
+	if strings.TrimSpace(v) == "" {
+		return pgtype.Timestamptz{Valid: false}, nil
+	}
+
+	d, err := time.ParseInLocation("2006-01-02", v, now.Location())
+	if err != nil {
+		return pgtype.Timestamptz{}, errOrderedAtInvalid
+	}
+
+	if d.After(now) {
+		return pgtype.Timestamptz{}, errOrderedAtFuture
+	}
+
+	noon := time.Date(d.Year(), d.Month(), d.Day(), 12, 0, 0, 0, time.UTC)
+
+	return pgtype.Timestamptz{Time: noon, Valid: true}, nil
 }
 
 func (h *MedicationHandler) UpdateSupply(w http.ResponseWriter, r *http.Request) {

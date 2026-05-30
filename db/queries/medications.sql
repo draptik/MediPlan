@@ -33,5 +33,11 @@ SET ordered_at = CASE WHEN ordered_at IS NOT NULL THEN NULL ELSE now() END
 WHERE id = $1
 RETURNING *;
 
+-- name: SetOrderedAt :one
+UPDATE medications
+SET ordered_at = $2
+WHERE id = $1
+RETURNING *;
+
 -- name: DeleteMedication :exec
 DELETE FROM medications WHERE id = $1;
