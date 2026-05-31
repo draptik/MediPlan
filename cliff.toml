@@ -31,7 +31,7 @@ repo = "MediPlan"
 [git]
 conventional_commits = false
 commit_preprocessors = [
-  { pattern = '\s*\(#\d+\)$', replace = "" },
+  { pattern = '(?m)\s*\(#\d+\)$', replace = "" },
 ]
 filter_unconventional = false
 commit_parsers = [
