@@ -28,6 +28,14 @@ jobs:
       - name: Run tests with coverage
         run: go test -coverprofile=coverage.out ./internal/...
 
+      - name: Exclude non-testable infrastructure packages
+        # The badge should reflect unit-testable application logic. These packages
+        # are generated code (db: sqlc) or thin IO/glue (db connection, cron
+        # scheduler) whose behaviour is exercised only via integration, not units.
+        run: |
+          grep -vE '/internal/(db|cron)/' coverage.out > coverage.filtered.out
+          mv coverage.filtered.out coverage.out
+
       - name: Update coverage badge in README
         run: |
           TOTAL=$(go tool cover -func=coverage.out | grep "^total:" | awk '{print $3}')
