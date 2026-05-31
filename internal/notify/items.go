@@ -17,11 +17,22 @@ func BuildReminderItems(ctx context.Context, queries *db.Queries) ([]ReminderIte
 		return nil, err
 	}
 
+	return filterReminderItems(meds, time.Now()), nil
+}
+
+// snoozeWindow is how long a medication is suppressed from reminders after it
+// has been marked as ordered, giving the delivery time to arrive.
+const snoozeWindow = 7 * 24 * time.Hour
+
+// filterReminderItems returns the medications that need a reorder reminder: those
+// at or below their threshold, excluding any ordered within the snooze window.
+// It is pure (takes now explicitly) so the snooze boundary and supply maths use
+// the same instant and can be tested deterministically.
+func filterReminderItems(meds []db.Medication, now time.Time) []ReminderItem {
 	var items []ReminderItem
-	now := time.Now()
 
 	for _, m := range meds {
-		snoozed := m.OrderedAt.Valid && time.Since(m.OrderedAt.Time) < 7*24*time.Hour
+		snoozed := m.OrderedAt.Valid && now.Sub(m.OrderedAt.Time) < snoozeWindow
 		if snoozed {
 			continue
 		}
@@ -39,5 +50,5 @@ func BuildReminderItems(ctx context.Context, queries *db.Queries) ([]ReminderIte
 		}
 	}
 
-	return items, nil
+	return items
 }

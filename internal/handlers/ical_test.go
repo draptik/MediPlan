@@ -62,3 +62,38 @@ func TestBuildICAL_SummariesHavePillEmoji(t *testing.T) {
 		}
 	}
 }
+
+func TestSlug(t *testing.T) {
+	tests := []struct {
+		name string
+		in   string
+		want string
+	}{
+		{"already simple", "aspirin", "aspirin"},
+		{"uppercase is lowered", "Aspirin", "aspirin"},
+		{"spaces become dashes", "Ibuprofen 400mg", "ibuprofen-400mg"},
+		{"digits are kept", "b12", "b12"},
+		{"punctuation becomes dashes", "Vitamin-D3 (1000IE)", "vitamin-d3--1000ie-"},
+		{"non-ascii letters become dashes", "Mövenpick", "m-venpick"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := slug(tt.in); got != tt.want {
+				t.Errorf("slug(%q) = %q, want %q", tt.in, got, tt.want)
+			}
+		})
+	}
+}
+
+// Two medications whose names differ only in punctuation/case must still get
+// distinct iCal UIDs, otherwise calendar clients would dedupe their events.
+func TestBuildICAL_UIDsContainSluggedName(t *testing.T) {
+	out := buildICAL("Vitamin D3", icalThreshold, icalExpiry)
+
+	for _, want := range []string{"UID:reorder-vitamin-d3@mediplan", "UID:expiry-vitamin-d3@mediplan"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("expected %q in iCal output, got:\n%s", want, out)
+		}
+	}
+}
