@@ -1,0 +1,18 @@
+# Gremlins mutation-testing configuration.
+# Docs: https://gremlins.dev/latest/configuration/
+#
+# Run with:  gremlins unleash internal
+# (the path argument is a *directory*; Gremlins scans it recursively as
+#  ./internal/... — packages without covering tests are reported as
+#  "not covered" and skipped.)
+
+# Thresholds are advisory for now: 0 means a run never fails the build, it only
+# reports. Ratchet these up once the suite's efficacy is where you want it.
+threshold:
+  efficacy: 0
+  mutant-coverage: 0
+
+# Per-mutant test timeout = (baseline test time) x coefficient. Our suites are
+# fast (and faster still with a warm test cache), so a small coefficient makes
+# mutants spuriously time out; keep this generous.
+timeout-coefficient: 10

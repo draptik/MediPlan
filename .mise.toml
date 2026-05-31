@@ -1,3 +1,16 @@
 [tools]
 git-cliff = "2.13.1"
 golangci-lint = "2.12.2"
+# Mutation testing (https://gremlins.dev).
+"go:github.com/go-gremlins/gremlins/cmd/gremlins" = "0.6.0"
+
+# Mutation testing over the internal packages. The path argument is a directory
+# (Gremlins scans it as ./internal/...); packages without covering tests (db,
+# cron) are reported as "not covered" and skipped.
+#
+# `go clean -testcache` first: Gremlins derives the per-mutant timeout from the
+# baseline test run, so a *cached* (sub-second) baseline makes mutants spuriously
+# time out. Clearing the cache gives a realistic baseline and stable results.
+[tasks.mutation]
+description = "Run Gremlins mutation testing on the internal packages"
+run = "go clean -testcache && gremlins unleash internal"

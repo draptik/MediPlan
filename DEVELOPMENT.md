@@ -213,6 +213,39 @@ Run the tests:
 npx playwright test
 ```
 
+## Mutation testing
+
+[Gremlins](https://gremlins.dev/) measures how good the tests actually are: it
+introduces small changes ("mutants") into the source and re-runs the suite. A
+mutant that no test catches ("lived") is a gap in the tests.
+
+```bash
+mise run mutation       # installs the pinned Gremlins and runs it
+```
+
+Or directly:
+
+```bash
+go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0
+go clean -testcache && gremlins unleash internal
+```
+
+Notes:
+
+- The path argument (`internal`) is a **directory**, not a Go package pattern —
+  Gremlins scans it recursively as `./internal/...`. Packages without covering
+  tests (`internal/db`, `internal/cron`) show up as "not covered" and are
+  skipped. To scope a run, use `--exclude-files '<regexp>'`.
+- `go clean -testcache` matters: Gremlins derives each mutant's timeout from the
+  baseline test run, so a *cached* (sub-second) baseline makes mutants spuriously
+  time out. Clearing the cache gives a realistic baseline and stable results.
+  `timeout-coefficient` in `.gremlins.yaml` adds further head-room.
+- Tuning lives in `.gremlins.yaml`. Thresholds are `0` (report-only); raise
+  `threshold.efficacy` / `threshold.mutant-coverage` to make a poor score fail
+  the run.
+- Mutation testing recompiles per mutant, so it is **not** part of the regular
+  CI gate — it runs on demand and weekly via `.github/workflows/mutation.yml`.
+
 ## CI
 
 The same checks run automatically on GitHub Actions for every push and pull request targeting `main`. See `.github/workflows/ci.yml`.
