@@ -245,6 +245,8 @@ Notes:
   conservatively below the observed ~96% to avoid false alarms from run-to-run
   variance. `threshold.mutant-coverage` stays `0` because parts of `internal/`
   have no unit tests by design.
+- Mutation testing recompiles per mutant, so it is **not** part of the regular
+  CI gate — it runs on demand and weekly via `.github/workflows/mutation.yml`.
 
 ### Seeing the results
 
@@ -257,8 +259,6 @@ ways:
 - **Red check + email** — if efficacy falls below the threshold the job fails,
   and GitHub emails on scheduled-workflow failures. (GitHub does *not* notify on
   green scheduled runs, so without the threshold a regression would go unseen.)
-- Mutation testing recompiles per mutant, so it is **not** part of the regular
-  CI gate — it runs on demand and weekly via `.github/workflows/mutation.yml`.
 
 ## CI
 
