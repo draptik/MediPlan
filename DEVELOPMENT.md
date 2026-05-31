@@ -236,6 +236,21 @@ Both workflows set `FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true`. This forces third
 
 This env var can be removed once the upstream action authors release node24-native versions — no changes to our workflows will be needed at that point.
 
+### When no workflows run at all
+
+If you push a commit or tag and **no** run appears — and it's across *every* workflow, not just one — the cause is almost always account-level, not a workflow bug. Symptoms seen in practice:
+
+- The ref updates on GitHub (the commit/tag is there), but `gh run list` shows nothing new.
+- `gh api "repos/draptik/MediPlan/actions/runs?head_sha=<sha>"` returns no runs for that commit.
+- 0 queued / 0 `in_progress` runs, and the repo's Actions are still `enabled` (`gh api repos/draptik/MediPlan/actions/permissions`).
+
+Diagnose in this order:
+
+1. **GitHub outage?** Check the Actions component at <https://www.githubstatus.com>. If degraded, wait it out.
+2. **Actions minutes / spending limit?** This is the usual cause for a **private** repo: once it exhausts its included Actions minutes (or hits a `$0` spending limit), GitHub silently stops queuing runs — refs still update, but nothing fires. Check **Settings → Billing → Plans and usage** (<https://github.com/settings/billing>) and raise the limit or wait for the monthly reset. Reading the minute count via API needs the `user` token scope: `gh auth refresh -s user && gh api user/settings/billing/actions`.
+
+If only *one* workflow fails to fire while others run, it's a workflow-specific issue instead — check that workflow's triggers and any `paths` / `paths-ignore` filters.
+
 ## Releasing
 
 MediPlan uses **semantic versioning** (`MAJOR.MINOR.PATCH`). The publish pipeline is triggered by a semver git tag — nothing is pushed to GHCR on a plain merge to `main`.
@@ -256,7 +271,19 @@ This triggers `.github/workflows/publish.yml`, which builds the image and pushes
 | `ghcr.io/draptik/mediplan:1` | Latest minor in the 1.x series |
 | `ghcr.io/draptik/mediplan:latest` | Latest release overall |
 
-**Re-running a release manually:** if a tag push didn't start the pipeline (e.g. it was queued while Actions were paused), don't re-tag — go to **Actions → Publish → Run workflow** and select the existing `vX.Y.Z` tag in the "Use workflow from" dropdown. The workflow rejects branch refs, so it only runs against a real release tag.
+**If a tag push didn't publish:** first confirm the run was never created and that Actions are working again (see [When no workflows run at all](#when-no-workflows-run-at-all)). Then re-fire it one of two ways:
+
+- **Manual dispatch (preferred):** **Actions → Publish → Run workflow**, and select the `vX.Y.Z` tag in the "Use workflow from" dropdown. A dispatch runs the workflow file **from the selected ref**, so this only works for tags whose commit already contains the `workflow_dispatch` trigger. An older tag fails with *"Workflow does not exist or does not have a workflow_dispatch trigger in this tag."*
+- **Move the tag:** re-pushing the *same* tag at the *same* commit is de-duped by GitHub and will **not** re-trigger. Point the tag at a new commit (usually current `main`, which also picks up anything merged since) and push a fresh event:
+
+  ```bash
+  git push origin :refs/tags/v1.2.3   # delete the remote tag
+  git tag -d v1.2.3                    # delete the local tag
+  git tag v1.2.3 <commit>             # recreate at a new commit
+  git push origin v1.2.3              # fires a fresh push event
+  ```
+
+The guard step in `publish.yml` rejects branch refs, so the pipeline only ever runs against a real release tag.
 
 **Version bump guide:**
 
