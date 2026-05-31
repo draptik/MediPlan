@@ -45,20 +45,20 @@
             {{if .Notes}}<br><small style="color:var(--text-muted)">{{.Notes}}</small>{{end}}
         </td>
         <td style="text-align:right; padding:0.5rem;">{{.DaysRemaining}}</td>
-        <td style="text-align:center; padding:0.5rem;">{{.ThresholdDate.Format "2006-01-02"}}</td>
-        <td style="text-align:center; padding:0.5rem;">{{.ExpirationDate.Format "2006-01-02"}}</td>
+        <td style="text-align:center; padding:0.5rem;">{{.ThresholdDateLabel}}</td>
+        <td style="text-align:center; padding:0.5rem;">{{.ExpirationDateLabel}}</td>
         <td style="padding:0.5rem; white-space:nowrap;">
-            {{if eq .Status "critical"}}🔴 Out{{else if eq .Status "warning"}}🟡 Reorder{{else}}🟢 OK{{end}}
+            {{.StatusLabel}}
             <em style="{{if not .Snoozed}}visibility:hidden;{{end}}"> — ordered</em>
         </td>
         <td style="text-align:center; padding:0.5rem; white-space:nowrap;">
             <form method="POST" action="/medications/{{.ID}}/ordered" style="display:inline;">
-                <button class="action-btn{{if .Snoozed}} action-btn-ordered{{end}}" type="submit" title="{{if .Snoozed}}Ordered {{.OrderedAtFormatted}} — waiting for delivery{{else}}Mark as ordered{{end}}">
-                    <svg class="icon"><use href="{{if .Snoozed}}#icon-hourglass{{else}}#icon-cart{{end}}"/></svg>
+                <button class="action-btn{{if .OrderButton.Class}} {{.OrderButton.Class}}{{end}}" type="submit" title="{{.OrderButton.Tooltip}}">
+                    <svg class="icon"><use href="{{.OrderButton.Icon}}"/></svg>
                 </button>
             </form>
             <form method="POST" action="/medications/{{.ID}}/supply" style="display:inline;">
-                <button class="action-btn" type="submit" title="Refill (+{{.PackageSize}} units)">
+                <button class="action-btn" type="submit" title="{{.RefillLabel}}">
                     <svg class="icon"><use href="#icon-pill"/></svg>
                 </button>
             </form>
@@ -86,20 +86,20 @@
 <div class="med-card status-{{.Status}}">
     <div class="med-card-header">
         <strong>{{.Name}}</strong>
-        <span>{{if eq .Status "critical"}}🔴 Out{{else if eq .Status "warning"}}🟡 Reorder{{else}}🟢 OK{{end}}<em style="{{if not .Snoozed}}visibility:hidden;{{end}}"> — ordered</em></span>
+        <span>{{.StatusLabel}}<em style="{{if not .Snoozed}}visibility:hidden;{{end}}"> — ordered</em></span>
     </div>
     {{if .Notes}}<div class="med-card-notes">{{.Notes}}</div>{{end}}
     <dl class="med-card-stats">
         <dt>Days left</dt>      <dd>{{.DaysRemaining}}</dd>
-        <dt>Threshold date</dt> <dd>{{.ThresholdDate.Format "2006-01-02"}}</dd>
-        <dt>Expiration date</dt><dd>{{.ExpirationDate.Format "2006-01-02"}}</dd>
+        <dt>Threshold date</dt> <dd>{{.ThresholdDateLabel}}</dd>
+        <dt>Expiration date</dt><dd>{{.ExpirationDateLabel}}</dd>
     </dl>
     <div class="med-card-actions">
         <form method="POST" action="/medications/{{.ID}}/ordered">
-            <button type="submit" class="btn btn-secondary btn-sm{{if .Snoozed}} action-btn-ordered{{end}}" title="{{if .Snoozed}}Ordered {{.OrderedAtFormatted}} — waiting for delivery{{end}}">{{if .Snoozed}}Ordered ⏳{{else}}Order{{end}}</button>
+            <button type="submit" class="btn btn-secondary btn-sm{{if .OrderButton.Class}} {{.OrderButton.Class}}{{end}}" title="{{.OrderButton.Tooltip}}">{{.OrderButton.Label}}</button>
         </form>
         <form method="POST" action="/medications/{{.ID}}/supply">
-            <button type="submit" class="btn btn-secondary btn-sm">Refill (+{{.PackageSize}} units)</button>
+            <button type="submit" class="btn btn-secondary btn-sm">{{.RefillLabel}}</button>
         </form>
         <a href="/medications/{{.ID}}/edit" class="btn btn-secondary btn-sm">Edit</a>
         <a href="/medications/{{.ID}}/ical" class="btn btn-secondary btn-sm">iCal</a>
