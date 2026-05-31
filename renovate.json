@@ -2,6 +2,8 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
   "timezone": "Europe/Berlin",
+  "semanticCommits": "enabled",
+  "commitMessagePrefix": "🔧 chore(renovate):",
   "schedule": ["after 12:00 and before 13:00 on friday"],
   "labels": ["dependencies"],
   "ignoreDeps": ["golangci/golangci-lint"],
