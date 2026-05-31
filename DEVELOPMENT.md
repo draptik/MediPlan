@@ -312,6 +312,11 @@ mise use git-cliff@2.12.0
 
 This updates `.mise.toml` in the project root.
 
+Renovate is configured (`renovate.json`) to prefix its commits and PR titles with
+`🔧 chore(renovate):`, matching the gitmoji convention. This ensures dependency-update commits
+are picked up by the `^🔧` parser in `cliff.toml` and appear under **Maintenance** in
+the changelog instead of being dropped.
+
 ## Deployment: upgrading PostgreSQL major version
 
 Podman cannot start a new Postgres major version against an existing data volume — the data directory format is incompatible. A clean migration is required.
