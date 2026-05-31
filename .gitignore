@@ -21,3 +21,6 @@ vendor/
 node_modules/
 playwright-report/
 test-results/
+
+# Gremlins (mutation testing) workdir
+.gremlins/

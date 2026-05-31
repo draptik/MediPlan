@@ -1,0 +1,33 @@
+name: Mutation testing
+
+# Mutation testing recompiles and re-runs the suite once per mutant, so it is
+# too slow to gate every PR. Run it on demand and on a weekly schedule instead.
+on:
+  workflow_dispatch:
+  schedule:
+    # Mondays at 04:00 UTC.
+    - cron: "0 4 * * 1"
+
+jobs:
+  gremlins:
+    name: Gremlins
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+
+      - name: Set up Go
+        uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c # v6
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Install Gremlins
+        run: go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0
+
+      - name: Run mutation testing
+        # Clear the test cache first so Gremlins measures a realistic baseline
+        # test time; a cached baseline makes mutants spuriously time out.
+        run: |
+          go clean -testcache
+          gremlins unleash internal
