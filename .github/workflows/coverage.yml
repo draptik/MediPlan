@@ -4,6 +4,12 @@ on:
   push:
     branches:
       - main
+    # The badge commit only touches README.md; ignoring it here stops this
+    # workflow retriggering itself. This replaces the old "[skip ci]" marker,
+    # which also suppressed publish.yml when a release tag landed on the badge
+    # commit.
+    paths-ignore:
+      - README.md
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -51,6 +57,6 @@ jobs:
       - name: Commit badge if changed
         uses: stefanzweifel/git-auto-commit-action@04702edda442b2e678b25b537cec683a1493fcb9 # v7
         with:
-          commit_message: "📊 chore: update coverage badge [skip ci]"
+          commit_message: "📊 chore: update coverage badge"
           file_pattern: README.md
           commit_author: "Patrick Drechsler <patrick@pdrechsler.de>"
