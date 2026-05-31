@@ -256,6 +256,8 @@ This triggers `.github/workflows/publish.yml`, which builds the image and pushes
 | `ghcr.io/draptik/mediplan:1` | Latest minor in the 1.x series |
 | `ghcr.io/draptik/mediplan:latest` | Latest release overall |
 
+**Re-running a release manually:** if a tag push didn't start the pipeline (e.g. it was queued while Actions were paused), don't re-tag — go to **Actions → Publish → Run workflow** and select the existing `vX.Y.Z` tag in the "Use workflow from" dropdown. The workflow rejects branch refs, so it only runs against a real release tag.
+
 **Version bump guide:**
 
 | Change | Bump |
