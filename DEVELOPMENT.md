@@ -219,7 +219,9 @@ The same checks run automatically on GitHub Actions for every push and pull requ
 
 ### Coverage badge
 
-`.github/workflows/coverage.yml` runs on every push to `main`, recomputes test coverage, and commits the updated badge into `README.md`.
+`.github/workflows/coverage.yml` runs on pushes to `main`, recomputes test coverage, and commits the updated badge into `README.md`.
+
+The workflow uses `paths-ignore: README.md` so its own badge commit doesn't retrigger it. Do **not** add `[skip ci]` to the badge commit message: GitHub evaluates that marker against the head commit of a push, so a release tag landing on the badge commit would also skip `publish.yml`. `paths-ignore` breaks the self-loop without that side effect.
 
 The badge is meant to reflect **unit-testable application logic**, so two infrastructure packages are filtered out of the coverage profile before the total is computed:
 
