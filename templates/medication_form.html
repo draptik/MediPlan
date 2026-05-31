@@ -33,19 +33,13 @@
     </div>
     <div style="margin-top:0.5rem;">
         <label for="threshold">Reorder threshold (days)</label><br>
-        <input type="number" id="threshold" name="threshold" value="{{if .Threshold}}{{.Threshold}}{{else}}7{{end}}" min="1" required>
+        <input type="number" id="threshold" name="threshold" value="{{.Threshold}}" min="1" required>
     </div>
     <div style="margin-top:0.5rem;">
         <label for="current_supply">Current supply (units)</label><br>
-        <input type="number" id="current_supply" name="current_supply" value="{{.CurrentSupply}}" min="0" step="1" required>
+        {{/* On the add form, mirror package size into supply as the user types (see static/js/app.js). */}}
+        <input type="number" id="current_supply" name="current_supply" value="{{.CurrentSupply}}" min="0" step="1" required{{if not .ID}} data-mirror="package_size"{{end}}>
     </div>
-    {{if not .ID}}
-    <script>
-        document.getElementById('package_size').addEventListener('input', function() {
-            document.getElementById('current_supply').value = this.value;
-        });
-    </script>
-    {{end}}
     {{if .ID}}
     <div style="margin-top:0.5rem;">
         <label for="ordered_at">Ordered date</label><br>

@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -14,32 +13,14 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/draptik/mediplan/internal/db"
+	"github.com/draptik/mediplan/internal/supply"
+	"github.com/draptik/mediplan/internal/view"
 )
-
-var statusOrder = map[string]int{"critical": 0, "warning": 1, "ok": 2}
 
 var (
 	errOrderedAtInvalid = errors.New("ordered date must be a valid date")
 	errOrderedAtFuture  = errors.New("ordered date cannot be in the future")
 )
-
-func sortMedicationViews(views []MedicationView) {
-	slices.SortStableFunc(views, func(a, b MedicationView) int {
-		if d := statusOrder[a.Status] - statusOrder[b.Status]; d != 0 {
-			return d
-		}
-		if d := a.DaysRemaining - b.DaysRemaining; d != 0 {
-			return d
-		}
-		if a.Name < b.Name {
-			return -1
-		}
-		if a.Name > b.Name {
-			return 1
-		}
-		return 0
-	})
-}
 
 type MedicationHandler struct {
 	queries   *db.Queries
@@ -50,48 +31,6 @@ func NewMedicationHandler(queries *db.Queries, debugMode bool) *MedicationHandle
 	return &MedicationHandler{queries: queries, debugMode: debugMode}
 }
 
-type MedicationView struct {
-	db.Medication
-	DaysRemaining      int
-	UnitsRemaining     int
-	PackageSize        int    // shadows db.Medication.PackageSize
-	CurrentSupply      int    // shadows db.Medication.CurrentSupply
-	Status             string // "ok", "warning", "critical"
-	Snoozed            bool
-	ExpirationDate     time.Time
-	ThresholdDate      time.Time
-	OrderedAtFormatted string // empty when not ordered
-}
-
-func toView(m db.Medication, now time.Time) MedicationView {
-	units := unitsRemaining(m, now)
-	dose, _ := m.DailyDose.Float64Value()
-	days := daysFromUnits(units, int(dose.Float64))
-	pkgSize, _ := m.PackageSize.Float64Value()
-	supply, _ := m.CurrentSupply.Float64Value()
-
-	snoozed := m.OrderedAt.Valid &&
-		now.Sub(m.OrderedAt.Time) < 7*24*time.Hour
-
-	orderedAtFormatted := ""
-	if m.OrderedAt.Valid {
-		orderedAtFormatted = m.OrderedAt.Time.Format("2006-01-02")
-	}
-
-	return MedicationView{
-		Medication:         m,
-		DaysRemaining:      days,
-		UnitsRemaining:     units,
-		PackageSize:        int(pkgSize.Float64),
-		CurrentSupply:      int(supply.Float64),
-		Status:             medicationStatus(days, m.ReorderThresholdDays),
-		Snoozed:            snoozed,
-		ExpirationDate:     now.AddDate(0, 0, days),
-		ThresholdDate:      now.AddDate(0, 0, days-int(m.ReorderThresholdDays)),
-		OrderedAtFormatted: orderedAtFormatted,
-	}
-}
-
 func (h *MedicationHandler) Dashboard(w http.ResponseWriter, r *http.Request) {
 	meds, err := h.queries.ListMedications(context.Background())
 	if err != nil {
@@ -100,12 +39,12 @@ func (h *MedicationHandler) Dashboard(w http.ResponseWriter, r *http.Request) {
 	}
 
 	now := time.Now()
-	views := make([]MedicationView, len(meds))
+	views := make([]view.MedicationView, len(meds))
 	for i, m := range meds {
-		views[i] = toView(m, now)
+		views[i] = view.BuildMedicationView(m, now)
 	}
 
-	sortMedicationViews(views)
+	view.SortMedicationViews(views)
 
 	render(w, "dashboard", map[string]any{
 		"Medications": views,
@@ -114,19 +53,13 @@ func (h *MedicationHandler) Dashboard(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *MedicationHandler) AddPage(w http.ResponseWriter, r *http.Request) {
-	render(w, "medication_form", map[string]any{
-		"Title": "Add Medication",
-	})
+	render(w, "medication_form", view.NewMedicationForm())
 }
 
 func (h *MedicationHandler) Add(w http.ResponseWriter, r *http.Request) {
 	params, supplyVal, err := parseMedicationEditForm(r)
 	if err != nil {
-		render(w, "medication_form", map[string]any{
-			"Title": "Add Medication",
-			"Error": err.Error(),
-		})
-
+		render(w, "medication_form", view.AddFormFromInput(medicationFormInput(r), time.Now()).WithError(err.Error()))
 		return
 	}
 
@@ -160,36 +93,7 @@ func (h *MedicationHandler) EditPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	render(w, "medication_form", editFormData(med, time.Now()))
-}
-
-// editFormData builds the template data for the Edit form, pre-filled from med.
-//
-// CurrentSupply is the units remaining as of now, not the raw recorded value.
-// Saving the form re-anchors last_updated to now (via UpdateSupply), so using
-// the remaining count keeps the dashboard's days-remaining unchanged when the
-// user edits other fields (e.g. the ordered date) without touching the supply.
-func editFormData(med db.Medication, now time.Time) map[string]any {
-	pkgSize, _ := med.PackageSize.Float64Value()
-	dose, _ := med.DailyDose.Float64Value()
-
-	orderedAt := ""
-	if med.OrderedAt.Valid {
-		orderedAt = med.OrderedAt.Time.Format("2006-01-02")
-	}
-
-	return map[string]any{
-		"Title":         "Edit Medication",
-		"ID":            med.ID,
-		"Name":          med.Name,
-		"PackageSize":   int(pkgSize.Float64),
-		"DailyDose":     int(dose.Float64),
-		"Threshold":     med.ReorderThresholdDays,
-		"Notes":         med.Notes,
-		"CurrentSupply": unitsRemaining(med, now),
-		"OrderedAt":     orderedAt,
-		"Today":         now.Format("2006-01-02"),
-	}
+	render(w, "medication_form", view.EditMedicationForm(med, time.Now()))
 }
 
 func (h *MedicationHandler) Edit(w http.ResponseWriter, r *http.Request) {
@@ -201,13 +105,13 @@ func (h *MedicationHandler) Edit(w http.ResponseWriter, r *http.Request) {
 
 	params, supplyVal, err := parseMedicationEditForm(r)
 	if err != nil {
-		renderEditError(w, id, r, err)
+		render(w, "medication_form", view.EditFormFromInput(id, medicationFormInput(r), time.Now()).WithError(err.Error()))
 		return
 	}
 
 	orderedAt, err := parseOrderedAt(r.FormValue("ordered_at"), time.Now())
 	if err != nil {
-		renderEditError(w, id, r, err)
+		render(w, "medication_form", view.EditFormFromInput(id, medicationFormInput(r), time.Now()).WithError(err.Error()))
 		return
 	}
 
@@ -243,22 +147,18 @@ func (h *MedicationHandler) Edit(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/", http.StatusFound)
 }
 
-// renderEditError re-renders the Edit form with an error, preserving the
-// values the user submitted so they are not lost on a validation failure.
-func renderEditError(w http.ResponseWriter, id int64, r *http.Request, err error) {
-	render(w, "medication_form", map[string]any{
-		"Title":         "Edit Medication",
-		"ID":            id,
-		"Error":         err.Error(),
-		"Name":          r.FormValue("name"),
-		"PackageSize":   r.FormValue("package_size"),
-		"DailyDose":     r.FormValue("dose"),
-		"Threshold":     r.FormValue("threshold"),
-		"Notes":         r.FormValue("notes"),
-		"CurrentSupply": r.FormValue("current_supply"),
-		"OrderedAt":     r.FormValue("ordered_at"),
-		"Today":         time.Now().Format("2006-01-02"),
-	})
+// medicationFormInput collects the raw form fields for re-rendering a form
+// (preserving the user's entries) after a validation error.
+func medicationFormInput(r *http.Request) view.MedicationFormInput {
+	return view.MedicationFormInput{
+		Name:          r.FormValue("name"),
+		PackageSize:   r.FormValue("package_size"),
+		DailyDose:     r.FormValue("dose"),
+		Threshold:     r.FormValue("threshold"),
+		Notes:         r.FormValue("notes"),
+		CurrentSupply: r.FormValue("current_supply"),
+		OrderedAt:     r.FormValue("ordered_at"),
+	}
 }
 
 // parseOrderedAt parses the ordered-date form field. An empty value clears the
@@ -297,7 +197,7 @@ func (h *MedicationHandler) UpdateSupply(w http.ResponseWriter, r *http.Request)
 	}
 
 	pkgSize, _ := med.PackageSize.Float64Value()
-	newSupply := unitsRemaining(med, time.Now()) + int(pkgSize.Float64)
+	newSupply := supply.UnitsRemaining(med, time.Now()) + int(pkgSize.Float64)
 
 	var pg pgtype.Numeric
 	if err := pg.Scan(strconv.Itoa(newSupply)); err != nil {
@@ -352,13 +252,13 @@ func parseMedicationEditForm(r *http.Request) (db.CreateMedicationParams, pgtype
 		return db.CreateMedicationParams{}, pgtype.Numeric{}, err
 	}
 
-	supply, err := strconv.Atoi(r.FormValue("current_supply"))
-	if err != nil || supply < 0 {
+	count, err := strconv.Atoi(r.FormValue("current_supply"))
+	if err != nil || count < 0 {
 		return db.CreateMedicationParams{}, pgtype.Numeric{}, strconv.ErrSyntax
 	}
 
 	var pgSupply pgtype.Numeric
-	if err := pgSupply.Scan(strconv.Itoa(supply)); err != nil {
+	if err := pgSupply.Scan(strconv.Itoa(count)); err != nil {
 		return db.CreateMedicationParams{}, pgtype.Numeric{}, err
 	}
 

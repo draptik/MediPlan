@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+
+	"github.com/draptik/mediplan/internal/view"
 )
 
 // buildICAL returns an RFC 5545 iCalendar string with two all-day events:
@@ -73,7 +75,7 @@ func (h *MedicationHandler) DownloadICAL(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	v := toView(med, time.Now())
+	v := view.BuildMedicationView(med, time.Now())
 
 	w.Header().Set("Content-Type", "text/calendar; charset=utf-8")
 	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s.ics"`, med.Name))

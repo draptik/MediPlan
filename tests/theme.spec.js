@@ -1,8 +1,14 @@
 const { test, expect } = require('@playwright/test');
+const fs = require('fs');
+const path = require('path');
 
 // Route a fake http:// URL so the page has a real origin.
 // This enables localStorage and window.matchMedia in headless Chromium.
 const TEST_URL = 'http://mediplan.test/';
+
+// Load the real client-side script so the test exercises the shipped code, not
+// a copy that could drift from it.
+const appJs = fs.readFileSync(path.join(__dirname, '..', 'static', 'js', 'app.js'), 'utf8');
 
 function buildPage() {
     const initScript = `(function() {
@@ -15,19 +21,12 @@ function buildPage() {
       }
     })();`;
 
-    const toggleScript = `function toggleTheme() {
-      var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-      var next = isDark ? 'light' : 'dark';
-      document.documentElement.setAttribute('data-theme', next);
-      localStorage.setItem('theme', next);
-    }`;
-
     return `<!DOCTYPE html>
 <html>
 <head><script>${initScript}</script></head>
 <body>
-  <button id="toggle" onclick="toggleTheme()">Toggle</button>
-  <script>${toggleScript}</script>
+  <button id="toggle" class="js-theme-toggle" type="button">Toggle</button>
+  <script>${appJs}</script>
 </body>
 </html>`;
 }

@@ -18,6 +18,7 @@
             }
         })();
     </script>
+    <script src="/static/js/app.js" defer></script>
 
     <style>
         /* Colour tokens — light mode */
@@ -208,17 +209,8 @@
     </symbol>
 </svg>
 
-<script>
-    function toggleTheme() {
-        var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-        var next = isDark ? 'light' : 'dark';
-        document.documentElement.setAttribute('data-theme', next);
-        localStorage.setItem('theme', next);
-    }
-</script>
-
 {{define "theme-toggle"}}
-<button class="action-btn" onclick="toggleTheme()" title="Toggle dark/light mode">
+<button class="action-btn js-theme-toggle" type="button" title="Toggle dark/light mode">
     <svg class="icon icon-light-only"><use href="#icon-moon"/></svg>
     <svg class="icon icon-dark-only"><use href="#icon-sun"/></svg>
 </button>
