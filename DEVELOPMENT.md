@@ -240,11 +240,25 @@ Notes:
   baseline test run, so a *cached* (sub-second) baseline makes mutants spuriously
   time out. Clearing the cache gives a realistic baseline and stable results.
   `timeout-coefficient` in `.gremlins.yaml` adds further head-room.
-- Tuning lives in `.gremlins.yaml`. Thresholds are `0` (report-only); raise
-  `threshold.efficacy` / `threshold.mutant-coverage` to make a poor score fail
-  the run.
+- Tuning lives in `.gremlins.yaml`. `threshold.efficacy` is set to `90`, so a
+  run (local or CI) exits non-zero if efficacy drops below that; it's set
+  conservatively below the observed ~96% to avoid false alarms from run-to-run
+  variance. `threshold.mutant-coverage` stays `0` because parts of `internal/`
+  have no unit tests by design.
 - Mutation testing recompiles per mutant, so it is **not** part of the regular
   CI gate — it runs on demand and weekly via `.github/workflows/mutation.yml`.
+
+### Seeing the results
+
+The weekly/on-demand workflow (`.github/workflows/mutation.yml`) reports in three
+ways:
+
+- **Job summary** — an efficacy/coverage table plus the list of surviving
+  mutants, shown on the run's summary page in the Actions tab.
+- **Artifact** — the machine-readable `gremlins.json` is uploaded for download.
+- **Red check + email** — if efficacy falls below the threshold the job fails,
+  and GitHub emails on scheduled-workflow failures. (GitHub does *not* notify on
+  green scheduled runs, so without the threshold a regression would go unseen.)
 
 ## CI
 
