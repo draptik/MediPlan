@@ -217,6 +217,17 @@ npx playwright test
 
 The same checks run automatically on GitHub Actions for every push and pull request targeting `main`. See `.github/workflows/ci.yml`.
 
+### Coverage badge
+
+`.github/workflows/coverage.yml` runs on every push to `main`, recomputes test coverage, and commits the updated badge into `README.md`.
+
+The badge is meant to reflect **unit-testable application logic**, so two infrastructure packages are filtered out of the coverage profile before the total is computed:
+
+- `internal/db` — sqlc-generated query code plus the DB connection/migration setup (exercised via integration, not unit tests).
+- `internal/cron` — the scheduler glue that registers a job with a third-party cron library and calls already-tested logic.
+
+The DB-backed handlers and the `notify` SMTP/query wrappers are **not** excluded — they are untested-but-valuable and stay visible in the metric as honest debt. When adding a new package that is pure IO/glue or generated, extend the exclusion pattern (`grep -vE '/internal/(db|cron)/'`) in the workflow.
+
 ### Node.js version warning
 
 Both workflows set `FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true`. This forces third-party actions that declare `node20` as their runtime (e.g. the Docker actions) to run on Node.js 24 instead. Without it, GitHub runners emit a deprecation warning but the actions still work.
