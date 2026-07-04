@@ -70,6 +70,14 @@
         }
         .nav-right { display: flex; align-items: center; gap: 0.75rem; }
         .error { color: red; margin-bottom: 1rem; }
+        .app-footer {
+            margin-top: 2rem;
+            padding-top: 0.5rem;
+            border-top: 1px solid var(--border);
+            text-align: center;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
 
         /* Status row backgrounds (desktop table) */
         .status-ok       { background: var(--bg-ok); }
@@ -217,5 +225,9 @@
 {{end}}
 
     {{block "content" .}}{{end}}
+
+    <footer class="app-footer">
+        MediPlan {{version}}
+    </footer>
 </body>
 </html>

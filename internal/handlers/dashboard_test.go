@@ -16,7 +16,8 @@ import (
 func renderDashboard(t *testing.T, views []view.MedicationView) string {
 	t.Helper()
 	t.Chdir("../..")
-	tmpl, err := template.ParseFiles("templates/base.html", "templates/dashboard.html")
+	tmpl, err := template.New("base.html").Funcs(funcMap).
+		ParseFiles("templates/base.html", "templates/dashboard.html")
 	if err != nil {
 		t.Fatalf("parse templates: %v", err)
 	}

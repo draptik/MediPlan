@@ -309,7 +309,7 @@ git tag v1.2.3
 git push --tags
 ```
 
-This triggers `.github/workflows/publish.yml`, which builds the image and pushes four tags to GHCR:
+This triggers `.github/workflows/publish.yml`, which builds the image and pushes four tags to GHCR. The tag is also baked into the binary itself via `-ldflags -X` (see `internal/version`) and shown in the page footer; a local `go build`/`go run` without that flag shows `dev`.
 
 | Tag | Meaning |
 |---|---|

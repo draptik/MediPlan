@@ -14,7 +14,8 @@ import (
 func renderForm(t *testing.T, data view.MedicationFormView) string {
 	t.Helper()
 	t.Chdir("../..")
-	tmpl, err := template.ParseFiles("templates/base.html", "templates/medication_form.html")
+	tmpl, err := template.New("base.html").Funcs(funcMap).
+		ParseFiles("templates/base.html", "templates/medication_form.html")
 	if err != nil {
 		t.Fatalf("parse templates: %v", err)
 	}
