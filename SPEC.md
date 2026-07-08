@@ -9,7 +9,7 @@ The user takes medication regularly. MediPlan reminds the user to reorder medica
 - User enters current supply and daily dose per medication
 - App calculates projected days remaining: `current_supply - (days_since_last_updated × daily_dose)`
 - When days remaining ≤ reorder threshold, daily reminders are sent via email
-- Reminders repeat daily until the user confirms they've ordered (7-day snooze) or updates their supply
+- Reminders repeat daily until the user confirms they've ordered or updates their supply
 
 ## Data Model
 
@@ -32,8 +32,8 @@ Each medication record contains:
 - Sends one email listing **all** medications at or below their threshold
 - Repeats daily until resolved
 - If projected supply ≤ 0: reminder continues with urgent subject line
-- "I've ordered" snooze: **7 days fixed**, suppresses reminders
-- Snooze resets if user manually updates supply before snooze expires
+- "I've ordered" snooze: suppresses reminders until the supply is refilled (no fixed duration)
+- Snooze clears when user updates supply
 
 ## User Interface
 
@@ -42,7 +42,7 @@ Each medication record contains:
 3. **Add medication** — form: name, package size, daily dose, threshold, notes (supply initialised to package size)
 4. **Edit medication** — same form pre-filled, plus current supply and ordered date fields (ordered date: blank clears the snooze, future dates rejected)
 5. **Update supply** — enter new pill count after refill, resets countdown
-6. **"I've ordered"** — per-medication button, sets 7-day snooze
+6. **"I've ordered"** — per-medication button, snoozes reminders until supply is refilled
 7. **Delete medication**
 
 ## Tech Stack
