@@ -16,10 +16,7 @@ import (
 	"github.com/draptik/mediplan/internal/supply"
 )
 
-const (
-	dateLayout     = "2006-01-02"
-	snoozeDuration = 7 * 24 * time.Hour
-)
+const dateLayout = "2006-01-02"
 
 // statusOrder ranks statuses for sorting (most urgent first).
 var statusOrder = map[string]int{"critical": 0, "warning": 1, "ok": 2}
@@ -61,7 +58,7 @@ func BuildMedicationView(m db.Medication, now time.Time) MedicationView {
 	curSupply, _ := m.CurrentSupply.Float64Value()
 	status := supply.MedicationStatus(days, m.ReorderThresholdDays)
 
-	snoozed := m.OrderedAt.Valid && now.Sub(m.OrderedAt.Time) < snoozeDuration
+	snoozed := m.OrderedAt.Valid
 
 	orderedAtFormatted := ""
 	if m.OrderedAt.Valid {

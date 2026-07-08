@@ -213,21 +213,12 @@ func TestBuildMedicationView_Snoozed(t *testing.T) {
 		}
 	})
 
-	t.Run("not snoozed when ordered 8 days ago", func(t *testing.T) {
+	t.Run("still snoozed when ordered 8 days ago", func(t *testing.T) {
 		m := medication(30, 30, 1, 7, baseTime)
 		m.OrderedAt = orderedAt(baseTime.Add(-8 * 24 * time.Hour))
 
-		if BuildMedicationView(m, baseTime).Snoozed {
-			t.Error("Snoozed = true, want false when ordered 8 days ago")
-		}
-	})
-
-	t.Run("not snoozed exactly at 7-day boundary", func(t *testing.T) {
-		m := medication(30, 30, 1, 7, baseTime)
-		m.OrderedAt = orderedAt(baseTime.Add(-7 * 24 * time.Hour))
-
-		if BuildMedicationView(m, baseTime).Snoozed {
-			t.Error("Snoozed = true, want false at exactly 7 days (boundary is exclusive)")
+		if !BuildMedicationView(m, baseTime).Snoozed {
+			t.Error("Snoozed = false, want true when ordered 8 days ago (no time-based expiry)")
 		}
 	})
 }
