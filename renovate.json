@@ -4,7 +4,7 @@
   "timezone": "Europe/Berlin",
   "semanticCommits": "enabled",
   "commitMessagePrefix": "🔧 chore(renovate):",
-  "schedule": ["after 12:00 and before 13:00 on friday"],
+  "schedule": ["after 5:00am and before 6:00am"],
   "labels": ["dependencies"],
   "ignoreDeps": ["golangci/golangci-lint"],
   "packageRules": [
@@ -29,7 +29,12 @@
       "pinDigests": true
     },
     {
-      "matchUpdateTypes": ["minor", "patch"],
+      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "minimumReleaseAge": "5 days",
+      "automerge": true
+    },
+    {
+      "matchUpdateTypes": ["major"],
       "automerge": false
     }
   ]
