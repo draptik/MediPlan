@@ -1,10 +1,12 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
+  "extends": ["config:best-practices"],
   "timezone": "Europe/Berlin",
   "semanticCommits": "enabled",
   "commitMessagePrefix": "🔧 chore(renovate):",
   "schedule": ["after 5:00am and before 6:00am"],
+  "automergeSchedule": ["at any time"],
+  "platformAutomerge": true,
   "labels": ["dependencies"],
   "ignoreDeps": ["golangci/golangci-lint"],
   "packageRules": [
@@ -30,8 +32,7 @@
     },
     {
       "matchManagers": ["github-actions"],
-      "groupName": "GitHub Actions",
-      "pinDigests": true
+      "groupName": "GitHub Actions"
     },
     {
       "matchUpdateTypes": ["minor", "patch", "digest"],
