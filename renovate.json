@@ -14,6 +14,11 @@
       "postUpdateOptions": ["gomodTidy"]
     },
     {
+      "matchManagers": ["gomod"],
+      "matchDepTypes": ["indirect"],
+      "enabled": true
+    },
+    {
       "matchManagers": ["npm"],
       "matchDepTypes": ["devDependencies"],
       "groupName": "npm dev dependencies"
