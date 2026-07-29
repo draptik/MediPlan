@@ -71,6 +71,26 @@ func TestLogin_ValidCredentialsSetsSessionAndRedirects(t *testing.T) {
 	}
 }
 
+func TestLogin_TrimsWhitespaceFromUsername(t *testing.T) {
+	w := loginRequest(t, "  "+testUser+"  ", testPass, false)
+
+	if w.Code != http.StatusFound {
+		t.Errorf("status = %d, want %d", w.Code, http.StatusFound)
+	}
+
+	if !hasSessionCookie(w) {
+		t.Error("expected a session cookie to be set when the username has surrounding whitespace")
+	}
+}
+
+func TestLogin_DoesNotTrimWhitespaceFromPassword(t *testing.T) {
+	w := loginRequest(t, testUser, "  "+testPass+"  ", false)
+
+	if hasSessionCookie(w) {
+		t.Error("password whitespace must not be trimmed, so a padded password should fail")
+	}
+}
+
 func TestLogin_WrongPasswordDoesNotAuthenticate(t *testing.T) {
 	w := loginRequest(t, testUser, "wrong-password", true)
 
