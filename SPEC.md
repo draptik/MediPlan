@@ -55,7 +55,7 @@ Each medication record contains:
 | Database | PostgreSQL |
 | SQL layer | sqlc (type-safe generated code from raw SQL) |
 | Migrations | golang-migrate |
-| Auth | Single user — username + password via env vars, session cookie |
+| Auth | Single user — username + password via env vars, session cookie (24h, or 30 days with "remember me") |
 | Email | Gmail SMTP with App Password |
 | Cron | robfig/cron (in-process scheduler) |
 | Config | .env + godotenv |
@@ -72,6 +72,8 @@ Each medication record contains:
 ## Auth
 
 Single-user application. Credentials (username + password) configured via environment variables. No user registration or password reset flow needed.
+
+The session cookie is valid for 24 hours by default. A "Remember me" checkbox on the login form extends this to `REMEMBER_ME_DAYS` (default 30) and persists the cookie across browser restarts.
 
 ## Out of Scope (v1)
 

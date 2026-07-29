@@ -157,6 +157,47 @@ func TestLoad_DefaultValues(t *testing.T) {
 	if cfg.NotifyMinute != 0 {
 		t.Errorf("NotifyMinute = %d, want 0 (default)", cfg.NotifyMinute)
 	}
+
+	if cfg.RememberMeDays != 30 {
+		t.Errorf("RememberMeDays = %d, want 30 (default)", cfg.RememberMeDays)
+	}
+}
+
+func TestLoad_RememberMeDays_CustomValue(t *testing.T) {
+	setRequiredEnvVars(t)
+	t.Setenv("REMEMBER_ME_DAYS", "7")
+
+	cfg := Load()
+
+	if cfg.RememberMeDays != 7 {
+		t.Errorf("RememberMeDays = %d, want 7", cfg.RememberMeDays)
+	}
+}
+
+func TestLoad_RememberMeDays_InvalidValue(t *testing.T) {
+	setRequiredEnvVars(t)
+	t.Setenv("REMEMBER_ME_DAYS", "not-a-number")
+
+	defer func() {
+		if r := recover(); r == nil {
+			t.Error("expected panic for invalid REMEMBER_ME_DAYS, got none")
+		}
+	}()
+
+	Load()
+}
+
+func TestLoad_RememberMeDays_NonPositiveValue(t *testing.T) {
+	setRequiredEnvVars(t)
+	t.Setenv("REMEMBER_ME_DAYS", "0")
+
+	defer func() {
+		if r := recover(); r == nil {
+			t.Error("expected panic for non-positive REMEMBER_ME_DAYS, got none")
+		}
+	}()
+
+	Load()
 }
 
 func TestLoad_NotifyTime_CustomValue(t *testing.T) {

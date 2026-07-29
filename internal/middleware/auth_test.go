@@ -4,13 +4,14 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 )
 
 const testSecret = "test-secret"
 
 func TestSetSession_SetsCookie(t *testing.T) {
 	w := httptest.NewRecorder()
-	SetSession(w, testSecret)
+	SetSession(w, testSecret, SessionTTL, false)
 
 	cookies := w.Result().Cookies()
 	if len(cookies) == 0 {
@@ -28,6 +29,26 @@ func TestSetSession_SetsCookie(t *testing.T) {
 
 	if !cookie.HttpOnly {
 		t.Error("cookie should be HttpOnly")
+	}
+}
+
+func TestSetSession_NonPersistentHasNoMaxAge(t *testing.T) {
+	w := httptest.NewRecorder()
+	SetSession(w, testSecret, SessionTTL, false)
+
+	cookie := w.Result().Cookies()[0]
+	if cookie.MaxAge != 0 {
+		t.Errorf("MaxAge = %d, want 0 for a non-persistent session", cookie.MaxAge)
+	}
+}
+
+func TestSetSession_PersistentSetsMaxAge(t *testing.T) {
+	w := httptest.NewRecorder()
+	SetSession(w, testSecret, 30*24*time.Hour, true)
+
+	cookie := w.Result().Cookies()[0]
+	if cookie.MaxAge <= 0 {
+		t.Errorf("MaxAge = %d, want > 0 for a persistent session", cookie.MaxAge)
 	}
 }
 
@@ -67,7 +88,7 @@ func TestRequireAuth_PassesWithValidCookie(t *testing.T) {
 
 	r := httptest.NewRequest(http.MethodGet, "/", nil)
 	w := httptest.NewRecorder()
-	SetSession(w, testSecret)
+	SetSession(w, testSecret, SessionTTL, false)
 	r.Header.Set("Cookie", w.Header().Get("Set-Cookie"))
 
 	w2 := httptest.NewRecorder()
@@ -75,6 +96,74 @@ func TestRequireAuth_PassesWithValidCookie(t *testing.T) {
 
 	if w2.Code != http.StatusOK {
 		t.Errorf("status = %d, want %d", w2.Code, http.StatusOK)
+	}
+}
+
+func TestRequireAuth_RedirectsWithExpiredCookie(t *testing.T) {
+	handler := RequireAuth(testSecret)(okHandler())
+
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	w := httptest.NewRecorder()
+	SetSession(w, testSecret, -time.Hour, true)
+	r.Header.Set("Cookie", w.Header().Get("Set-Cookie"))
+
+	w2 := httptest.NewRecorder()
+	handler.ServeHTTP(w2, r)
+
+	if w2.Code != http.StatusFound {
+		t.Errorf("status = %d, want %d (expired cookie should redirect)", w2.Code, http.StatusFound)
+	}
+}
+
+func TestRequireAuth_PassesWithValidPersistentCookie(t *testing.T) {
+	handler := RequireAuth(testSecret)(okHandler())
+
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	w := httptest.NewRecorder()
+	SetSession(w, testSecret, 30*24*time.Hour, true)
+	r.Header.Set("Cookie", w.Header().Get("Set-Cookie"))
+
+	w2 := httptest.NewRecorder()
+	handler.ServeHTTP(w2, r)
+
+	if w2.Code != http.StatusOK {
+		t.Errorf("status = %d, want %d", w2.Code, http.StatusOK)
+	}
+}
+
+func TestRequireAuth_RedirectsWithNonNumericExpiry(t *testing.T) {
+	handler := RequireAuth(testSecret)(okHandler())
+
+	payload := sessionValue + "|not-a-number"
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	r.AddCookie(&http.Cookie{
+		Name:  sessionCookieName,
+		Value: payload + "." + signValue(testSecret, payload),
+	})
+
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, r)
+
+	if w.Code != http.StatusFound {
+		t.Errorf("status = %d, want %d (non-numeric expiry should redirect)", w.Code, http.StatusFound)
+	}
+}
+
+func TestRequireAuth_RedirectsWithMissingExpiry(t *testing.T) {
+	handler := RequireAuth(testSecret)(okHandler())
+
+	payload := sessionValue // no "|<ts>" suffix at all
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	r.AddCookie(&http.Cookie{
+		Name:  sessionCookieName,
+		Value: payload + "." + signValue(testSecret, payload),
+	})
+
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, r)
+
+	if w.Code != http.StatusFound {
+		t.Errorf("status = %d, want %d (missing expiry should redirect)", w.Code, http.StatusFound)
 	}
 }
 
@@ -100,7 +189,7 @@ func TestRequireAuth_RedirectsWithWrongSecret(t *testing.T) {
 
 	// Cookie signed with a different secret
 	w := httptest.NewRecorder()
-	SetSession(w, "different-secret")
+	SetSession(w, "different-secret", SessionTTL, false)
 
 	r := httptest.NewRequest(http.MethodGet, "/", nil)
 	r.Header.Set("Cookie", w.Header().Get("Set-Cookie"))
