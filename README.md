@@ -1,6 +1,6 @@
 # MediPlan
 
-![Coverage](https://img.shields.io/badge/Coverage-58.2%25-orange)
+![Coverage](https://img.shields.io/badge/Coverage-60.7%25-yellow)
 
 Personal medication reorder reminder app. Tracks remaining supply and sends a daily email when it's time to reorder.
 
