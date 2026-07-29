@@ -185,6 +185,22 @@ sqlc generate
 
 Set `DEBUG_MODE=true` in `.env` to enable a "Send reminder email" button on the dashboard. This triggers the reminder email immediately without waiting for the scheduled cron job. Never enable this in production.
 
+## Health checks
+
+Two unauthenticated JSON endpoints support container/service probing:
+
+- `GET /healthz` — liveness. Always `200`, never touches the database. Use this for
+  restart-on-hang probes (e.g. the Quadlet `HealthCmd` in `deploy/quadlets/mediplan-app.container`).
+- `GET /readyz` — readiness. Pings PostgreSQL with a 2s timeout. `200` when reachable,
+  `503` when not. Use this to gate traffic, not to trigger a restart — a transient DB
+  blip shouldn't kill the app container.
+
+Both include the build version:
+
+```json
+{"status":"ok","version":"1.4.0","database":"ok"}
+```
+
 ## JS linting (ESLint)
 
 ESLint v9 with flat config lints all `.js` files. It also runs automatically on staged `.js` files via the pre-commit hook.

@@ -49,12 +49,16 @@ func run() error {
 	authHandler := handlers.NewAuthHandler(cfg.AdminUser, cfg.AdminPass, cfg.SessionSecret)
 	medHandler := handlers.NewMedicationHandler(queries, cfg.DebugMode)
 	debugHandler := handlers.NewDebugHandler(cfg, queries)
+	healthHandler := handlers.NewHealthHandler(pool)
 
 	r := chi.NewRouter()
 	r.Use(chimiddleware.Logger)
 	r.Use(chimiddleware.Recoverer)
 
 	r.Handle("/static/*", http.StripPrefix("/static/", http.FileServer(http.Dir("static"))))
+
+	r.Get("/healthz", healthHandler.Live)
+	r.Get("/readyz", healthHandler.Ready)
 
 	r.Get("/login", authHandler.LoginPage)
 	r.Post("/login", authHandler.Login)
