@@ -13,6 +13,12 @@ PublishPort=8080:8080
 # See deploy/README.md for required variables
 EnvironmentFile=%h/mediplan/env
 
+HealthCmd=wget --spider -q http://localhost:8080/healthz
+HealthInterval=30s
+HealthTimeout=5s
+HealthRetries=3
+HealthStartPeriod=10s
+
 [Service]
 Restart=always
 
