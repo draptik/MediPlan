@@ -6,12 +6,18 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"net/http"
+	"strconv"
 	"strings"
+	"time"
 )
 
 const (
 	sessionCookieName = "mediplan_session"
 	sessionValue      = "authenticated"
+	// SessionTTL bounds a non-persistent session's signed validity. The
+	// cookie also lacks MaxAge, so it dies on browser close, whichever
+	// comes first.
+	SessionTTL = 24 * time.Hour
 )
 
 func signValue(secret, value string) string {
@@ -21,14 +27,25 @@ func signValue(secret, value string) string {
 	return base64.URLEncoding.EncodeToString(mac.Sum(nil))
 }
 
-func SetSession(w http.ResponseWriter, secret string) {
-	sig := signValue(secret, sessionValue)
+// SetSession writes the signed session cookie. ttl bounds how long the
+// signed payload itself remains valid, checked server-side by RequireAuth.
+// When persistent, MaxAge is also set so the cookie survives a browser
+// restart; otherwise it is a browser-session cookie that is additionally
+// bounded by ttl.
+func SetSession(w http.ResponseWriter, secret string, ttl time.Duration, persistent bool) {
+	expiresAt := time.Now().Add(ttl).Unix()
+	payload := sessionValue + "|" + strconv.FormatInt(expiresAt, 10)
+	sig := signValue(secret, payload)
+
 	cookie := &http.Cookie{
 		Name:     sessionCookieName,
-		Value:    sessionValue + "." + sig,
+		Value:    payload + "." + sig,
 		Path:     "/",
 		HttpOnly: true,
 		SameSite: http.SameSiteStrictMode,
+	}
+	if persistent {
+		cookie.MaxAge = int(ttl.Seconds())
 	}
 	http.SetCookie(w, cookie)
 }
@@ -40,6 +57,7 @@ func ClearSession(w http.ResponseWriter) {
 		Path:     "/",
 		MaxAge:   -1,
 		HttpOnly: true,
+		SameSite: http.SameSiteStrictMode,
 	})
 }
 
@@ -52,14 +70,27 @@ func RequireAuth(secret string) func(http.Handler) http.Handler {
 				return
 			}
 
-			parts := strings.SplitN(cookie.Value, ".", 2)
-			if len(parts) != 2 || parts[0] != sessionValue {
+			dot := strings.LastIndex(cookie.Value, ".")
+			if dot < 0 {
+				http.Redirect(w, r, "/login", http.StatusFound)
+				return
+			}
+			payload, sig := cookie.Value[:dot], cookie.Value[dot+1:]
+
+			expected := signValue(secret, payload)
+			if !hmac.Equal([]byte(sig), []byte(expected)) {
 				http.Redirect(w, r, "/login", http.StatusFound)
 				return
 			}
 
-			expected := signValue(secret, sessionValue)
-			if !hmac.Equal([]byte(parts[1]), []byte(expected)) {
+			value, expiresStr, found := strings.Cut(payload, "|")
+			if !found || value != sessionValue {
+				http.Redirect(w, r, "/login", http.StatusFound)
+				return
+			}
+
+			expiresAt, err := strconv.ParseInt(expiresStr, 10, 64)
+			if err != nil || time.Now().Unix() > expiresAt {
 				http.Redirect(w, r, "/login", http.StatusFound)
 				return
 			}

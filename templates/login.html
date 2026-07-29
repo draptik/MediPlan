@@ -11,11 +11,15 @@
 <form method="POST" action="/login">
     <div>
         <label for="username">Username</label><br>
-        <input type="text" id="username" name="username" required autofocus>
+        <input type="text" id="username" name="username" value="{{.Username}}" required autofocus>
     </div>
     <div style="margin-top: 0.5rem;">
         <label for="password">Password</label><br>
         <input type="password" id="password" name="password" required>
+    </div>
+    <div class="checkbox-row" style="margin-top: 0.75rem;">
+        <input type="checkbox" id="remember" name="remember" value="1"{{if .Remember}} checked{{end}}>
+        <label for="remember">Remember me for 30 days</label>
     </div>
     <div style="margin-top: 1rem;">
         <button type="submit" class="btn btn-primary">Log in</button>

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	chimiddleware "github.com/go-chi/chi/v5/middleware"
@@ -46,7 +47,8 @@ func run() error {
 	scheduler := medicron.Start(cfg, queries)
 	defer scheduler.Stop()
 
-	authHandler := handlers.NewAuthHandler(cfg.AdminUser, cfg.AdminPass, cfg.SessionSecret)
+	authHandler := handlers.NewAuthHandler(cfg.AdminUser, cfg.AdminPass, cfg.SessionSecret,
+		time.Duration(cfg.RememberMeDays)*24*time.Hour)
 	medHandler := handlers.NewMedicationHandler(queries, cfg.DebugMode)
 	debugHandler := handlers.NewDebugHandler(cfg, queries)
 	healthHandler := handlers.NewHealthHandler(pool)
