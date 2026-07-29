@@ -32,6 +32,13 @@ func signValue(secret, value string) string {
 // When persistent, MaxAge is also set so the cookie survives a browser
 // restart; otherwise it is a browser-session cookie that is additionally
 // bounded by ttl.
+//
+// SameSite is Lax, not Strict: Firefox for Android has a longstanding bug
+// where direct navigation (address bar, bookmark, home-screen icon) is
+// treated as a null origin, which Strict cookies are never sent for —
+// silently logging the user out on every fresh visit. Lax still withholds
+// the cookie from cross-site POSTs, which is all that matters here since
+// every state-changing route in this app is a POST.
 func SetSession(w http.ResponseWriter, secret string, ttl time.Duration, persistent bool) {
 	expiresAt := time.Now().Add(ttl).Unix()
 	payload := sessionValue + "|" + strconv.FormatInt(expiresAt, 10)
@@ -42,7 +49,7 @@ func SetSession(w http.ResponseWriter, secret string, ttl time.Duration, persist
 		Value:    payload + "." + sig,
 		Path:     "/",
 		HttpOnly: true,
-		SameSite: http.SameSiteStrictMode,
+		SameSite: http.SameSiteLaxMode,
 	}
 	if persistent {
 		cookie.MaxAge = int(ttl.Seconds())
@@ -57,7 +64,7 @@ func ClearSession(w http.ResponseWriter) {
 		Path:     "/",
 		MaxAge:   -1,
 		HttpOnly: true,
-		SameSite: http.SameSiteStrictMode,
+		SameSite: http.SameSiteLaxMode,
 	})
 }
 

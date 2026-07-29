@@ -32,6 +32,19 @@ func TestSetSession_SetsCookie(t *testing.T) {
 	}
 }
 
+// SameSite must be Lax, not Strict: Firefox for Android sends a null origin
+// on direct navigation (address bar, bookmark, home-screen icon), which
+// Strict cookies are never sent for, silently logging the user out.
+func TestSetSession_SameSiteIsLax(t *testing.T) {
+	w := httptest.NewRecorder()
+	SetSession(w, testSecret, SessionTTL, false)
+
+	cookie := w.Result().Cookies()[0]
+	if cookie.SameSite != http.SameSiteLaxMode {
+		t.Errorf("SameSite = %v, want Lax", cookie.SameSite)
+	}
+}
+
 func TestSetSession_NonPersistentHasNoMaxAge(t *testing.T) {
 	w := httptest.NewRecorder()
 	SetSession(w, testSecret, SessionTTL, false)
