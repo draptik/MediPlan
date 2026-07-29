@@ -45,7 +45,7 @@ eval "$(mise activate bash)"  # bash
 
 After cloning, run `mise install` once (see [Git hooks](#git-hooks) below) to install all project tools.
 
-Tool versions are pinned in `.mise.toml` to match CI exactly. **Do not install golangci-lint via `go install`** — see [note below](#note-go-tool-and-golangci-lint).
+Tool versions are pinned in `mise.toml` to match CI exactly. **Do not install golangci-lint via `go install`** — see [note below](#note-go-tool-and-golangci-lint).
 
 ### Go tools
 
@@ -80,7 +80,7 @@ Go 1.24 introduced a `tool` directive in `go.mod` that pins CLI tool versions al
 
 golangci-lint is intentionally excluded from this mechanism. It vendors its own dependency tree to guarantee reproducible lint results regardless of the host module's dependencies. Installing it via `go get -tool` would merge its dependencies into `go.sum`, which can cause version conflicts and produce a binary that behaves differently from the official release. The golangci-lint maintainers [explicitly recommend against `go install`](https://golangci-lint.run/welcome/install/) for this reason.
 
-mise installs the official pre-built binary directly, so the version in `.mise.toml` is guaranteed to match CI.
+mise installs the official pre-built binary directly, so the version in `mise.toml` is guaranteed to match CI.
 
 ### markdownlint-cli2
 
@@ -373,7 +373,7 @@ git-cliff is installed automatically via `mise install`. To pin it to a specific
 mise use git-cliff@2.12.0
 ```
 
-This updates `.mise.toml` in the project root.
+This updates `mise.toml` in the project root.
 
 Renovate is configured (`renovate.json`) to prefix its commits and PR titles with
 `🔧 chore(renovate):`, matching the gitmoji convention. This ensures dependency-update commits
