@@ -4,7 +4,6 @@
   "timezone": "Europe/Berlin",
   "semanticCommits": "enabled",
   "commitMessagePrefix": "🔧 chore(renovate):",
-  "schedule": ["after 5:00am and before 6:00am"],
   "automergeSchedule": ["at any time"],
   "platformAutomerge": true,
   "labels": ["dependencies"],
