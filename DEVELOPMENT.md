@@ -325,6 +325,8 @@ git tag v1.2.3
 git push --tags
 ```
 
+Or, for a release candidate first: `git tag v1.2.3-rc.1 && git push origin v1.2.3-rc.1` (see below).
+
 This triggers `.github/workflows/publish.yml`, which builds the image and pushes four tags to GHCR. The tag is also baked into the binary itself via `-ldflags -X` (see `internal/version`) and shown in the page footer; a local `go build`/`go run` without that flag shows `dev`.
 
 | Tag | Meaning |
@@ -333,6 +335,8 @@ This triggers `.github/workflows/publish.yml`, which builds the image and pushes
 | `ghcr.io/draptik/mediplan:1.2` | Latest patch in the 1.2 series |
 | `ghcr.io/draptik/mediplan:1` | Latest minor in the 1.x series |
 | `ghcr.io/draptik/mediplan:latest` | Latest release overall |
+
+**Release candidates:** for a risky or large change, tag `vX.Y.Z-rc.N` (e.g. `v1.6.0-rc.1`) instead of a plain `vX.Y.Z` first. This runs through the exact same `publish.yml` pipeline but pushes only the full-version GHCR tag (never `{{major}}.{{minor}}`, `{{major}}`, or `latest` — `docker/metadata-action`'s semver handling excludes prereleases from those automatically) and creates a **prerelease** GitHub release. Iterate `rc.1`, `rc.2`, ... as needed, then cut the final `vX.Y.Z` tag once validated.
 
 **If a tag push didn't publish:** first confirm the run was never created and that Actions are working again (see [When no workflows run at all](#when-no-workflows-run-at-all)). Then re-fire it one of two ways:
 
