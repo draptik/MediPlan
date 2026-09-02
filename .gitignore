@@ -16,6 +16,7 @@ vendor/
 
 # Claude Code
 .claude/scheduled_tasks.lock
+.claude/settings.local.json
 
 # Node / Playwright
 node_modules/
