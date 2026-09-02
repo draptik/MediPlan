@@ -116,6 +116,10 @@ This sets up a pre-commit hook that runs on every commit:
 - `golangci-lint run` — comprehensive linting **and** formatting checks (see `.golangci.yml`)
 - `markdownlint-cli2` — markdown linting (see `.markdownlint-cli2.yaml`)
 
+It also sets up a `commit-msg` hook (`scripts/commit-msg-lint.sh`) that rejects a commit
+message not matching MediPlan's gitmoji + conventional commit format, or one carrying a
+`Co-Authored-By: Claude` trailer — see the `git-workflow` skill for the full convention.
+
 ## Gmail SMTP setup
 
 MediPlan sends reminder emails via Gmail SMTP using an App Password.

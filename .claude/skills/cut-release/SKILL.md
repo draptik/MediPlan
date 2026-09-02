@@ -41,7 +41,7 @@ MediPlan uses `MAJOR.MINOR.PATCH`, tagged as `vX.Y.Z`. Bump guide:
 | New feature, backwards-compatible | MINOR |
 | Bug fix, style change, config tweak | PATCH |
 
-Look at the actual commits since the last tag (gitmoji prefixes map directly: `✨` feat → likely MINOR, `🐛`/`🔧`/`📝`/`♻️`/`✅`/`💄` → usually PATCH, anything with a manual migration/env-var note → MAJOR) and propose a version to the user. Ask if it's ambiguous — don't silently guess on a MAJOR bump.
+Look at the actual commits since the last tag (gitmoji prefixes map directly: `✨` feat → likely MINOR, `🐛`/`🔧`/`📝`/`♻️`/`⚡️`/`✅`/`💄`/`👷` → usually PATCH, anything with a manual migration/env-var note → MAJOR) and propose a version to the user. Ask if it's ambiguous — don't silently guess on a MAJOR bump.
 
 ### Release candidates
 
@@ -61,7 +61,7 @@ Before tagging, show the user what git-cliff will actually generate, so surprise
 git-cliff --latest --strip header
 ```
 
-Note: this previews against the *last* tag, so it's only accurate once run after step 2's version is decided but before the new tag exists. If a commit doesn't show up under the group you expect, check it matches one of the gitmoji patterns in `cliff.toml`'s `commit_parsers` (`✨ 🐛 🔒 ♻️ ✅ 📝 💄 🔧`) — anything else is silently dropped (`filter_commits = true`).
+Note: this previews against the *last* tag, so it's only accurate once run after step 2's version is decided but before the new tag exists. If a commit doesn't show up under the group you expect, check it matches one of the gitmoji patterns in `cliff.toml`'s `commit_parsers` (`✨ 🐛 🔒 ♻️ ⚡️ ✅ 📝 💄 🔧 👷`) — anything else is silently dropped (`filter_commits = true`).
 
 ## 4. Tag and push
 

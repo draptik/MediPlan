@@ -22,3 +22,8 @@ pre-commit:
     eslint:
       glob: "*.js"
       run: node_modules/.bin/eslint {staged_files}
+
+commit-msg:
+  commands:
+    format:
+      run: scripts/commit-msg-lint.sh {1}
