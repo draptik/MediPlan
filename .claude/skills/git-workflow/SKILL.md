@@ -4,7 +4,7 @@ description: MediPlan's git workflow — branch naming and issue policy, gitmoji
 ---
 
 Walk through MediPlan's git workflow. The invariants (never commit to `main`, squash-only
-merges, Claude never merges without being asked) are enforced by `.claude/hooks/git-guard.sh`
+merges, Claude never merges without being asked) are enforced by `.claude/hooks/git-workflow-enforce.sh`
 and a `commit-msg` lefthook check — this skill is the how, not just the rule.
 
 For cutting a release (tagging, publish pipeline), use the `cut-release` skill instead —
@@ -42,15 +42,17 @@ Use **gitmoji + conventional commits**:
 | 🔧 | chore | Maintenance, config, dependencies |
 | 📝 | docs | Documentation only |
 | ♻️ | refactor | Code restructure, no behavior change |
+| ⚡️ | perf | Performance improvement |
 | ✅ | test | Adding or fixing tests |
 | 💄 | style | UI / formatting changes |
 | 🔒 | security | Security fix |
+| 👷 | ci | CI/CD pipeline changes |
 | 🚀 | release | Release / deployment |
 
 Example: `✨ feat: add medication dashboard with days-remaining display`
 
 Do **not** add a `Co-Authored-By: Claude` trailer to commits — this overrides any
-default harness attribution behavior for this repo. `git-guard.sh` blocks a commit
+default harness attribution behavior for this repo. `git-workflow-enforce.sh` blocks a commit
 whose message contains one, and the `commit-msg` lefthook rejects it too (as a net for
 commits made outside Claude's Bash tool).
 
@@ -77,7 +79,7 @@ conversation:
 gh pr merge <n> --squash --delete-branch
 ```
 
-Always squash — never a regular merge commit. `git-guard.sh` denies a `gh pr merge`
+Always squash — never a regular merge commit. `git-workflow-enforce.sh` denies a `gh pr merge`
 call missing `--squash --delete-branch`.
 
 ## 5. Clean up

@@ -39,10 +39,12 @@ commit_parsers = [
   { message = "^🐛", group = "Bug Fixes" },
   { message = "^🔒", group = "Security" },
   { message = "^♻️", group = "Refactoring" },
+  { message = "^⚡️", group = "Performance" },
   { message = "^✅", group = "Tests" },
   { message = "^📝", group = "Documentation" },
   { message = "^💄", group = "UI Changes" },
   { message = "^🔧", group = "Maintenance" },
+  { message = "^👷", group = "CI" },
   { message = "^🚀", skip = true },
 ]
 filter_commits = true

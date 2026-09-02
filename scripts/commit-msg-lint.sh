@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # lefthook commit-msg check: enforce MediPlan's gitmoji + conventional commit
 # format (see the git-workflow skill / CLAUDE.md) on every commit, including
-# ones made outside Claude's Bash tool (git-guard.sh only catches those).
+# ones made outside Claude's Bash tool (git-workflow-enforce.sh only catches those).
 set -euo pipefail
 
 msg_file="$1"
@@ -14,7 +14,7 @@ case "$subject" in
     ;;
 esac
 
-types="feat|fix|chore|docs|refactor|test|style|security|release"
+types="feat|fix|chore|docs|refactor|perf|test|style|security|ci|release"
 
 if ! printf '%s' "$subject" | grep -Eq "^[^[:space:]]+ (${types}): .+"; then
   cat >&2 <<EOF
@@ -31,9 +31,11 @@ Expected, e.g.: ✨ feat: add medication dashboard with days-remaining display
 | 🔧    | chore    | Maintenance, config, dependencies    |
 | 📝    | docs     | Documentation only                   |
 | ♻️    | refactor | Code restructure, no behavior change |
+| ⚡️    | perf     | Performance improvement              |
 | ✅    | test     | Adding or fixing tests               |
 | 💄    | style    | UI / formatting changes              |
 | 🔒    | security | Security fix                         |
+| 👷    | ci       | CI/CD pipeline changes               |
 | 🚀    | release  | Release / deployment                 |
 
 See the git-workflow skill for details.
