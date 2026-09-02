@@ -41,8 +41,8 @@ EOF
   exit 1
 fi
 
-if grep -Eiq 'Co-Authored-By:[[:space:]]*Claude' "$msg_file"; then
-  echo "Commit message must not include a 'Co-Authored-By: Claude' trailer — see the git-workflow skill." >&2
+if grep -Eiq 'Co-Authored-By:[[:space:]]*Claude|Claude-Session:' "$msg_file"; then
+  echo "Commit message must not include a Claude attribution trailer (Co-Authored-By: Claude / Claude-Session) — see the git-workflow skill." >&2
   exit 1
 fi
 

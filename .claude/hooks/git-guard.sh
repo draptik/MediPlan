@@ -39,17 +39,29 @@ if [ "$branch" = "main" ] && printf '%s' "$command_str" | grep -Eq '(^|[;&|]|[[:
   deny "Never commit directly to main — branch first (git checkout -b feat/...); see the git-workflow skill."
 fi
 
-# Rule 2: push to main. A tag push (e.g. `git push origin v1.2.3`, used by the
-# cut-release skill from main) must keep working, so exempt any push whose
-# argument list contains a version-tag-looking token.
-if printf '%s' "$command_str" | grep -Eq '(^|[;&|]|[[:space:]])git[[:space:]]+push([[:space:]]|$)' \
-  && ! printf '%s' "$command_str" | grep -Eq '\bv[0-9]+\.[0-9]+\.[0-9]+'; then
-  if printf '%s' "$command_str" | grep -Eq 'push[^;&|]*\bmain\b'; then
-    deny "Never push directly to main — open a PR instead; see the git-workflow skill."
-  elif [ "$branch" = "main" ]; then
-    # Bare `git push` / `git push origin` while HEAD is main pushes main.
-    deny "Never push directly to main — open a PR instead; see the git-workflow skill."
-  fi
+# Rule 2: push to main. Evaluated per command segment (splitting on ; & |) so
+# that a version-tag token elsewhere in a compound command (e.g.
+# `git push origin main; echo v1.2.3`) can't exempt an unrelated push to main.
+# A tag push (e.g. `git push origin v1.2.3`, used by the cut-release skill
+# from main) must keep working, so exempt a push segment that itself contains
+# a version-tag-looking token.
+push_segments="$(printf '%s' "$command_str" | sed -E 's/[;&|]+/\n/g' | grep -E '(^|[[:space:]])git[[:space:]]+push([[:space:]]|$)' || true)"
+if [ -n "$push_segments" ]; then
+  while IFS= read -r seg; do
+    [ -z "$seg" ] && continue
+    if printf '%s' "$seg" | grep -Eq '\bv[0-9]+\.[0-9]+\.[0-9]+'; then
+      continue
+    fi
+    # "main" as a whole space-delimited argument, not a substring of a longer
+    # ref name like "fix/update-main-readme".
+    if printf '%s' "$seg" | grep -Eq '(^|[[:space:]])main([[:space:]]|$)'; then
+      deny "Never push directly to main — open a PR instead; see the git-workflow skill."
+    fi
+    if [ "$branch" = "main" ]; then
+      # Bare `git push` / `git push origin` while HEAD is main pushes main.
+      deny "Never push directly to main — open a PR instead; see the git-workflow skill."
+    fi
+  done <<< "$push_segments"
 fi
 
 # Rule 3: gh pr merge must be --squash --delete-branch.
