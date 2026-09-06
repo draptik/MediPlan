@@ -1,5 +1,5 @@
 [tools]
-git-cliff = "2.13.1"
+git-cliff = "2.14.1"
 golangci-lint = "2.13.2"
 # Mutation testing (https://gremlins.dev).
 "go:github.com/go-gremlins/gremlins/cmd/gremlins" = "0.6.0"
