@@ -91,9 +91,36 @@ func TestSlug(t *testing.T) {
 func TestBuildICAL_UIDsContainSluggedName(t *testing.T) {
 	out := buildICAL("Vitamin D3", icalThreshold, icalExpiry)
 
-	for _, want := range []string{"UID:reorder-vitamin-d3@mediplan", "UID:expiry-vitamin-d3@mediplan"} {
+	for _, want := range []string{"UID:reorder-vitamin-d3-", "UID:expiry-vitamin-d3-"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("expected %q in iCal output, got:\n%s", want, out)
 		}
+	}
+}
+
+func icalUIDs(out string) []string {
+	var uids []string
+	for _, line := range strings.Split(out, "\r\n") {
+		if uid, ok := strings.CutPrefix(line, "UID:"); ok {
+			uids = append(uids, uid)
+		}
+	}
+	return uids
+}
+
+// Re-exporting must yield fresh UIDs, otherwise calendar clients reject the
+// import because events with those UIDs already exist.
+func TestBuildICAL_UIDsUniqueAcrossExports(t *testing.T) {
+	seen := map[string]bool{}
+	for range 2 {
+		for _, uid := range icalUIDs(buildICAL("Aspirin", icalThreshold, icalExpiry)) {
+			if seen[uid] {
+				t.Errorf("duplicate UID %q across exports", uid)
+			}
+			seen[uid] = true
+		}
+	}
+	if len(seen) != 4 {
+		t.Errorf("expected 4 distinct UIDs, got %d", len(seen))
 	}
 }
