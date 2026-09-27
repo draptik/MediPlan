@@ -2,6 +2,8 @@ package handlers
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -24,13 +26,17 @@ func buildICAL(name string, thresholdDate, expirationDate time.Time) string {
 	b.WriteString("PRODID:-//MediPlan//MediPlan//EN\r\n")
 	b.WriteString("CALSCALE:GREGORIAN\r\n")
 
-	writeEvent(&b, fmt.Sprintf("reorder-%s@mediplan", slug(name)),
+	// A random suffix keeps UIDs unique across exports, so re-importing an
+	// updated calendar doesn't fail because an event with that UID exists.
+	suffix := randomSuffix()
+
+	writeEvent(&b, fmt.Sprintf("reorder-%s-%s@mediplan", slug(name), suffix),
 		dtstamp,
 		thresholdDate.Format("20060102"),
 		fmt.Sprintf("💊 Reorder: %s", name),
 	)
 
-	writeEvent(&b, fmt.Sprintf("expiry-%s@mediplan", slug(name)),
+	writeEvent(&b, fmt.Sprintf("expiry-%s-%s@mediplan", slug(name), suffix),
 		dtstamp,
 		expirationDate.Format("20060102"),
 		fmt.Sprintf("💊 Expiration: %s", name),
@@ -47,6 +53,13 @@ func writeEvent(b *strings.Builder, uid, dtstamp, dtstart, summary string) {
 	fmt.Fprintf(b, "DTSTART;VALUE=DATE:%s\r\n", dtstart)
 	fmt.Fprintf(b, "SUMMARY:%s\r\n", summary)
 	b.WriteString("END:VEVENT\r\n")
+}
+
+// randomSuffix returns a random hex string for making iCal UIDs unique.
+func randomSuffix() string {
+	buf := make([]byte, 8)
+	_, _ = rand.Read(buf) // crypto/rand.Read never returns an error
+	return hex.EncodeToString(buf)
 }
 
 // slug converts a medication name to a simple lowercase identifier for use in UIDs.
