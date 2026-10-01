@@ -41,6 +41,14 @@
     {
       "matchUpdateTypes": ["major"],
       "automerge": false
+    },
+    {
+      "matchDatasources": ["docker"],
+      "matchUpdateTypes": ["digest", "pinDigest"],
+      "groupName": "Docker digests",
+      "schedule": ["* 0-5 * * 1"],
+      "minimumReleaseAge": null,
+      "automerge": true
     }
   ]
 }
