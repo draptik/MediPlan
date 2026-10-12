@@ -6,7 +6,7 @@ Deployment is managed by Ansible from the [homeserver-setup](https://github.com/
 
 ## Deploying / Updating
 
-To deploy a new version, bump `mediplan_version` in `inventories/development/group_vars/mediplan/0_setup.yml`
+To deploy a new version, bump `mediplan_version` in `ansible/inventories/homelab/group_vars/mediplan/main.yml`
 in the homeserver-setup repo and run:
 
 ```bash
@@ -14,6 +14,9 @@ ansible-playbook playbooks/mediplan-setup.yml
 ```
 
 The playbook handles GHCR authentication, pulls the new image, updates the Quadlet files, and restarts the app.
+
+The Quadlet files in `deploy/quadlets/` are a reference copy. Ansible deploys its own templates, so
+the `:latest` tag in `mediplan-app.container` never reaches production.
 
 ## PostgreSQL Major Version Upgrade
 
