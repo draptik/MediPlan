@@ -7,7 +7,7 @@
   "automergeSchedule": ["at any time"],
   "platformAutomerge": true,
   "labels": ["dependencies"],
-  "ignoreDeps": ["golangci/golangci-lint"],
+  "osvVulnerabilityAlerts": true,
   "packageRules": [
     {
       "matchManagers": ["gomod"],
@@ -49,6 +49,28 @@
       "schedule": ["* 0-5 * * 1"],
       "minimumReleaseAge": null,
       "automerge": true
+    },
+    {
+      "matchManagers": ["gomod"],
+      "matchDepNames": ["go"],
+      "matchDepTypes": ["golang"],
+      "rangeStrategy": "bump"
+    },
+    {
+      "matchDatasources": ["golang-version"],
+      "groupName": "Go toolchain",
+      "minimumReleaseAge": null
+    },
+    {
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["golang"],
+      "matchUpdateTypes": ["major", "minor", "patch"],
+      "groupName": "Go toolchain",
+      "minimumReleaseAge": null
+    },
+    {
+      "matchPackageNames": ["golangci/golangci-lint"],
+      "pinDigests": false
     }
   ]
 }
