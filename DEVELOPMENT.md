@@ -392,11 +392,16 @@ The guard step in `publish.yml` rejects branch refs, so the pipeline only ever r
 Release notes are generated automatically by [git-cliff](https://git-cliff.org) on each tag push.
 Commits are grouped by gitmoji type (Features, Bug Fixes, Style, etc.) and written as the body of the GitHub release.
 
-Configuration lives in `cliff.toml`. To preview the changelog for the next release locally:
+Configuration lives in `cliff.toml`. To preview the changelog for the next release locally
+(replace `vX.Y.Z` with the version you're about to tag):
 
 ```bash
-git-cliff --latest --strip header
+GITHUB_TOKEN=$(gh auth token) git-cliff --unreleased --tag vX.Y.Z --strip header
 ```
+
+The repo is private, so git-cliff needs a token to fetch PR metadata from the GitHub
+API; without it, it fails with a 404. `--latest` would show the previous release
+instead of the upcoming one.
 
 git-cliff is installed automatically via `mise install`. To pin it to a specific version:
 
@@ -483,7 +488,7 @@ govulncheck ./...
 golangci-lint run
 
 # Markdown lint
-markdownlint-cli2 "**/*.md"
+markdownlint-cli2 "**/*.md" "!node_modules/**"
 
 # Workflow / Dockerfile security lint
 zizmor .github/workflows        # set GH_TOKEN for the online audits

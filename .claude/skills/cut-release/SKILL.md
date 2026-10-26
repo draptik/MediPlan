@@ -24,8 +24,14 @@ govulncheck ./...
 golangci-lint run
 npm ci && node_modules/.bin/eslint .
 npx playwright install chromium --with-deps && npx playwright test
-markdownlint-cli2 "**/*.md"
+markdownlint-cli2 "**/*.md" "!node_modules/**"
+zizmor .github/workflows        # GH_TOKEN=$(gh auth token) for the online audits
+hadolint Dockerfile
+trivy config --exit-code 1 --severity HIGH,CRITICAL .
 ```
+
+The `!node_modules/**` exclusion matters locally: after `npm ci`, the bare glob also
+lints third-party READMEs. CI's markdown job never installs `node_modules`.
 
 If any of these fail, stop and fix (or ask the user how to proceed) before continuing — do not tag on a red preflight.
 
@@ -58,10 +64,10 @@ Iterate `rc.1`, `rc.2`, ... as needed. Once an RC has been validated (see Step 5
 Before tagging, show the user what git-cliff will actually generate, so surprises (miscategorized or missing commits) surface before they're baked into a public release:
 
 ```bash
-git-cliff --latest --strip header
+GITHUB_TOKEN=$(gh auth token) git-cliff --unreleased --tag vX.Y.Z --strip header
 ```
 
-Note: this previews against the *last* tag, so it's only accurate once run after step 2's version is decided but before the new tag exists. If a commit doesn't show up under the group you expect, check it matches one of the gitmoji patterns in `cliff.toml`'s `commit_parsers` (`✨ 🐛 🔒 ♻️ ⚡️ ✅ 📝 💄 🔧 👷`) — anything else is silently dropped (`filter_commits = true`).
+Use the version chosen in step 2 for `vX.Y.Z`. `--unreleased` renders the commits since the last tag under that heading; `--latest` would instead re-render the *previous* release. The token is required because the repo is private: `cliff.toml` fetches PR metadata from the GitHub API, and git-cliff panics with a 404 without it. If a commit doesn't show up under the group you expect, check it matches one of the gitmoji patterns in `cliff.toml`'s `commit_parsers` (`✨ 🐛 🔒 ♻️ ⚡️ ✅ 📝 💄 🔧 👷`) — anything else is silently dropped (`filter_commits = true`).
 
 ## 4. Tag and push
 
