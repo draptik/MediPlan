@@ -16,7 +16,9 @@ RUN CGO_ENABLED=0 GOOS=linux go build \
 # Run stage
 FROM alpine:3.24@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a
 
-RUN apk --no-cache add ca-certificates tzdata
+RUN apk --no-cache add ca-certificates tzdata \
+    && addgroup -S -g 10001 mediplan \
+    && adduser -S -u 10001 -G mediplan -H mediplan
 
 WORKDIR /app
 
@@ -26,5 +28,7 @@ COPY --from=builder /app/migrations ./migrations
 COPY --from=builder /app/static ./static
 
 EXPOSE 8080
+
+USER 10001:10001
 
 CMD ["./mediplan"]
