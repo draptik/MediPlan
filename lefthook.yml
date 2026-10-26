@@ -23,6 +23,19 @@ pre-commit:
       glob: "*.js"
       run: node_modules/.bin/eslint {staged_files}
 
+    # Offline mode skips the audits that need the GitHub API; CI runs them all.
+    zizmor:
+      glob: ".github/workflows/*.yml"
+      run: zizmor --offline {staged_files}
+
+    hadolint:
+      glob: "Dockerfile"
+      run: hadolint {staged_files}
+
+    trivy-config:
+      glob: "Dockerfile"
+      run: trivy config --quiet --exit-code 1 --severity HIGH,CRITICAL {staged_files}
+
 commit-msg:
   commands:
     format:

@@ -115,6 +115,9 @@ This sets up a pre-commit hook that runs on every commit:
 - `go vet` — static analysis
 - `golangci-lint run` — comprehensive linting **and** formatting checks (see `.golangci.yml`)
 - `markdownlint-cli2` — markdown linting (see `.markdownlint-cli2.yaml`)
+- `zizmor --offline` — GitHub Actions security lint, on staged workflow files
+- `hadolint` — Dockerfile lint (see `.hadolint.yaml`)
+- `trivy config` — Dockerfile misconfiguration scan (fails on HIGH/CRITICAL)
 
 It also sets up a `commit-msg` hook (`scripts/commit-msg-lint.sh`) that rejects a commit
 message not matching MediPlan's gitmoji + conventional commit format, or one carrying a
@@ -283,6 +286,26 @@ ways:
 ## CI
 
 The same checks run automatically on GitHub Actions for every push and pull request targeting `main`. See `.github/workflows/ci.yml`.
+
+### Workflow and image security
+
+- **zizmor** lints `.github/workflows/` for Actions security issues (template injection,
+  over-broad token permissions, persisted checkout credentials, cache poisoning,
+  action pins whose version comment doesn't match). Pin comments name the exact
+  release (`# v7.0.1`, not `# v7`) so the comment check doesn't flap whenever an
+  upstream major tag moves ahead of Renovate. A deliberate exception is marked inline
+  with `# zizmor: ignore[<audit>]` and a reason (see `coverage.yml`).
+- **hadolint** and **trivy config** lint the `Dockerfile`. DL3018 (pin `apk`
+  versions) is ignored in `.hadolint.yaml`; the base image is digest-pinned instead.
+- **trivy image** scans the built image's Alpine packages in `publish.yml` *before*
+  the push; a HIGH/CRITICAL vulnerability with a fix available blocks the release. Go
+  dependencies are left to govulncheck.
+- `.github/workflows/image-scan.yml` re-scans `ghcr.io/draptik/mediplan:latest`
+  every Monday, because new CVEs are published after a release ships. A red run means
+  it's time to cut a release on a fresh base image.
+
+zizmor, hadolint, and trivy versions are pinned in `mise.toml`. CI installs them
+from there through `jdx/mise-action`.
 
 ### Coverage badge
 
@@ -461,4 +484,9 @@ golangci-lint run
 
 # Markdown lint
 markdownlint-cli2 "**/*.md"
+
+# Workflow / Dockerfile security lint
+zizmor .github/workflows        # set GH_TOKEN for the online audits
+hadolint Dockerfile
+trivy config --severity HIGH,CRITICAL .
 ```

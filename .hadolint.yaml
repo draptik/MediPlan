@@ -1,0 +1,5 @@
+ignored:
+  # Pinning apk package versions breaks the build whenever Alpine ships a
+  # security update. The base image is digest-pinned and kept current by
+  # Renovate instead, and trivy scans the resulting OS packages.
+  - DL3018

@@ -8,16 +8,21 @@ on:
     # Mondays at 04:00 UTC.
     - cron: "0 4 * * 1"
 
+permissions:
+  contents: read
+
 jobs:
   gremlins:
     name: Gremlins
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: go.mod
           cache: true
@@ -85,9 +90,10 @@ jobs:
         if: always()
         # Fail the job (turning the scheduled run red, which triggers GitHub's
         # failure email) when Gremlins reported a threshold miss.
+        env:
+          RC: ${{ steps.run.outputs.rc }}
         run: |
-          rc='${{ steps.run.outputs.rc }}'
-          if [ "$rc" != "0" ]; then
-            echo "::error::Gremlins exited $rc — efficacy threshold not met (see job summary)."
+          if [ "$RC" != "0" ]; then
+            echo "::error::Gremlins exited $RC — efficacy threshold not met (see job summary)."
             exit 1
           fi
