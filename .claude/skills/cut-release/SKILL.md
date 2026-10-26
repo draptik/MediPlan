@@ -64,10 +64,15 @@ Iterate `rc.1`, `rc.2`, ... as needed. Once an RC has been validated (see Step 5
 Before tagging, show the user what git-cliff will actually generate, so surprises (miscategorized or missing commits) surface before they're baked into a public release:
 
 ```bash
-GITHUB_TOKEN=$(gh auth token) git-cliff --unreleased --tag vX.Y.Z --strip header
+# Final release (vX.Y.Z): ignore RC tags, matching publish.yml
+GITHUB_TOKEN=$(gh auth token) git-cliff --unreleased --tag vX.Y.Z --strip header \
+  --tag-pattern '^v[0-9]+\.[0-9]+\.[0-9]+$'
+
+# Release candidate (vX.Y.Z-rc.N)
+GITHUB_TOKEN=$(gh auth token) git-cliff --unreleased --tag vX.Y.Z-rc.N --strip header
 ```
 
-Use the version chosen in step 2 for `vX.Y.Z`. `--unreleased` renders the commits since the last tag under that heading; `--latest` would instead re-render the *previous* release. The token is required because the repo is private: `cliff.toml` fetches PR metadata from the GitHub API, and git-cliff panics with a 404 without it. If a commit doesn't show up under the group you expect, check it matches one of the gitmoji patterns in `cliff.toml`'s `commit_parsers` (`✨ 🐛 🔒 ♻️ ⚡️ ✅ 📝 💄 🔧 👷`) — anything else is silently dropped (`filter_commits = true`).
+Use the version chosen in step 2 for `vX.Y.Z`. For a final release, `publish.yml` passes the same `--tag-pattern`, so its notes cover everything since the previous *final* release and not just the commits since the last RC. `--unreleased` renders the commits since the last tag under that heading; `--latest` would instead re-render the *previous* release. The token is required because the repo is private: `cliff.toml` fetches PR metadata from the GitHub API, and git-cliff panics with a 404 without it. If a commit doesn't show up under the group you expect, check it matches one of the gitmoji patterns in `cliff.toml`'s `commit_parsers` (`✨ 🐛 🔒 ♻️ ⚡️ ✅ 📝 💄 🔧 👷`) — anything else is silently dropped (`filter_commits = true`).
 
 ## 4. Tag and push
 

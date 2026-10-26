@@ -30,6 +30,9 @@ jobs:
           echo "::error::Publish must run against a tag. Re-run via the Actions tab with a vX.Y.Z (or vX.Y.Z-rc.N) tag selected in the 'Use workflow from' dropdown."
           exit 1
 
+      # A final release's notes must cover everything since the previous final
+      # release, so git-cliff ignores RC tags for it; otherwise v1.6.0 would only
+      # list the commits made after v1.6.0-rc.N.
       - name: Detect prerelease
         id: prerelease
         env:
@@ -37,8 +40,10 @@ jobs:
         run: |
           if [[ "$REF_NAME" == *-rc.* ]]; then
             echo "flag=--prerelease" >> "$GITHUB_OUTPUT"
+            echo "cliff_args=" >> "$GITHUB_OUTPUT"
           else
             echo "flag=" >> "$GITHUB_OUTPUT"
+            echo "cliff_args=--tag-pattern '^v[0-9]+\.[0-9]+\.[0-9]+\$'" >> "$GITHUB_OUTPUT"
           fi
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -107,7 +112,7 @@ jobs:
         id: cliff
         with:
           config: cliff.toml
-          args: --latest --strip header --output release-notes.md
+          args: --latest --strip header --output release-notes.md ${{ steps.prerelease.outputs.cliff_args }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
