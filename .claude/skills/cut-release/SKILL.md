@@ -3,7 +3,7 @@ name: cut-release
 description: Cut a MediPlan release end-to-end — preflight checks, semver version choice (including release candidates), git-cliff changelog preview, tagging, and verifying the publish pipeline. Use when the user asks to "cut a release", "release a new version", "make an rc", "tag a release candidate", or similar.
 ---
 
-Walk through the full MediPlan release cycle. MediPlan has no release-automation CLI — a release is a signed annotated git tag pushed to GitHub, which triggers `.github/workflows/publish.yml` to build the image, push it to GHCR, and create the GitHub release with git-cliff-generated notes. This skill is the checklist for doing that correctly.
+Walk through the full MediPlan release cycle. MediPlan has no release-automation CLI — a release is a (lightweight) git tag pushed to GitHub, which triggers `.github/workflows/publish.yml` to build the image, push it to GHCR, and create the GitHub release with git-cliff-generated notes. This skill is the checklist for doing that correctly.
 
 Treat pushing a tag as a risky, hard-to-reverse action (it fires a real CI/CD publish to GHCR and creates a public GitHub release). Always confirm the exact tag with the user before pushing it — never push a release tag on your own initiative.
 
