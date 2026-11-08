@@ -127,12 +127,12 @@ func TestParseMedicationForm_NonNumericDose(t *testing.T) {
 }
 
 func TestParseMedicationEditForm_ValidInput(t *testing.T) {
-	_, supply, err := parseMedicationEditForm(formRequest(validEditForm()))
+	params, err := parseMedicationEditForm(formRequest(validEditForm()))
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
-	got, _ := supply.Int64Value()
+	got, _ := params.CurrentSupply.Int64Value()
 	if got.Int64 != 20 {
 		t.Errorf("CurrentSupply = %d, want 20", got.Int64)
 	}
@@ -142,7 +142,7 @@ func TestParseMedicationEditForm_ZeroCurrentSupplyIsValid(t *testing.T) {
 	v := validEditForm()
 	v.Set("current_supply", "0")
 
-	_, _, err := parseMedicationEditForm(formRequest(v))
+	_, err := parseMedicationEditForm(formRequest(v))
 	if err != nil {
 		t.Errorf("unexpected error for current_supply = 0: %v", err)
 	}
@@ -152,7 +152,7 @@ func TestParseMedicationEditForm_MissingCurrentSupply(t *testing.T) {
 	v := validEditForm()
 	v.Del("current_supply")
 
-	_, _, err := parseMedicationEditForm(formRequest(v))
+	_, err := parseMedicationEditForm(formRequest(v))
 	if err == nil {
 		t.Error("expected error for missing current_supply")
 	}
@@ -162,7 +162,7 @@ func TestParseMedicationEditForm_NegativeCurrentSupply(t *testing.T) {
 	v := validEditForm()
 	v.Set("current_supply", "-1")
 
-	_, _, err := parseMedicationEditForm(formRequest(v))
+	_, err := parseMedicationEditForm(formRequest(v))
 	if err == nil {
 		t.Error("expected error for negative current_supply")
 	}
@@ -172,7 +172,7 @@ func TestParseMedicationEditForm_NonNumericCurrentSupply(t *testing.T) {
 	v := validEditForm()
 	v.Set("current_supply", "lots")
 
-	_, _, err := parseMedicationEditForm(formRequest(v))
+	_, err := parseMedicationEditForm(formRequest(v))
 	if err == nil {
 		t.Error("expected error for non-numeric current_supply")
 	}

@@ -13,13 +13,14 @@ import (
 
 const createMedication = `-- name: CreateMedication :one
 INSERT INTO medications (name, package_size, current_supply, daily_dose, reorder_threshold_days, notes, last_updated)
-VALUES ($1, $2, $2, $3, $4, $5, now())
+VALUES ($1, $2, $3, $4, $5, $6, now())
 RETURNING id, name, current_supply, daily_dose, reorder_threshold_days, notes, last_updated, ordered_at, package_size
 `
 
 type CreateMedicationParams struct {
 	Name                 string         `json:"name"`
 	PackageSize          pgtype.Numeric `json:"package_size"`
+	CurrentSupply        pgtype.Numeric `json:"current_supply"`
 	DailyDose            pgtype.Numeric `json:"daily_dose"`
 	ReorderThresholdDays int32          `json:"reorder_threshold_days"`
 	Notes                string         `json:"notes"`
@@ -29,6 +30,7 @@ func (q *Queries) CreateMedication(ctx context.Context, arg CreateMedicationPara
 	row := q.db.QueryRow(ctx, createMedication,
 		arg.Name,
 		arg.PackageSize,
+		arg.CurrentSupply,
 		arg.DailyDose,
 		arg.ReorderThresholdDays,
 		arg.Notes,
@@ -136,20 +138,24 @@ func (q *Queries) MarkOrdered(ctx context.Context, id int64) (Medication, error)
 	return i, err
 }
 
-const setOrderedAt = `-- name: SetOrderedAt :one
+const refillSupply = `-- name: RefillSupply :one
 UPDATE medications
-SET ordered_at = $2
+SET current_supply = $2,
+    last_updated   = now(),
+    ordered_at     = NULL
 WHERE id = $1
 RETURNING id, name, current_supply, daily_dose, reorder_threshold_days, notes, last_updated, ordered_at, package_size
 `
 
-type SetOrderedAtParams struct {
-	ID        int64              `json:"id"`
-	OrderedAt pgtype.Timestamptz `json:"ordered_at"`
+type RefillSupplyParams struct {
+	ID            int64          `json:"id"`
+	CurrentSupply pgtype.Numeric `json:"current_supply"`
 }
 
-func (q *Queries) SetOrderedAt(ctx context.Context, arg SetOrderedAtParams) (Medication, error) {
-	row := q.db.QueryRow(ctx, setOrderedAt, arg.ID, arg.OrderedAt)
+// RefillSupply records a delivered refill: it sets the new supply and clears
+// ordered_at, because the order the user was waiting on has arrived.
+func (q *Queries) RefillSupply(ctx context.Context, arg RefillSupplyParams) (Medication, error) {
+	row := q.db.QueryRow(ctx, refillSupply, arg.ID, arg.CurrentSupply)
 	var i Medication
 	err := row.Scan(
 		&i.ID,
@@ -171,20 +177,28 @@ SET name                   = $2,
     package_size           = $3,
     daily_dose             = $4,
     reorder_threshold_days = $5,
-    notes                  = $6
+    notes                  = $6,
+    current_supply         = $7,
+    last_updated           = now(),
+    ordered_at             = $8
 WHERE id = $1
 RETURNING id, name, current_supply, daily_dose, reorder_threshold_days, notes, last_updated, ordered_at, package_size
 `
 
 type UpdateMedicationParams struct {
-	ID                   int64          `json:"id"`
-	Name                 string         `json:"name"`
-	PackageSize          pgtype.Numeric `json:"package_size"`
-	DailyDose            pgtype.Numeric `json:"daily_dose"`
-	ReorderThresholdDays int32          `json:"reorder_threshold_days"`
-	Notes                string         `json:"notes"`
+	ID                   int64              `json:"id"`
+	Name                 string             `json:"name"`
+	PackageSize          pgtype.Numeric     `json:"package_size"`
+	DailyDose            pgtype.Numeric     `json:"daily_dose"`
+	ReorderThresholdDays int32              `json:"reorder_threshold_days"`
+	Notes                string             `json:"notes"`
+	CurrentSupply        pgtype.Numeric     `json:"current_supply"`
+	OrderedAt            pgtype.Timestamptz `json:"ordered_at"`
 }
 
+// UpdateMedication saves every field of the edit form in one statement, so a
+// failure cannot leave the medication half-updated. The supply is re-anchored
+// to now, and ordered_at is taken from the form as-is.
 func (q *Queries) UpdateMedication(ctx context.Context, arg UpdateMedicationParams) (Medication, error) {
 	row := q.db.QueryRow(ctx, updateMedication,
 		arg.ID,
@@ -193,38 +207,9 @@ func (q *Queries) UpdateMedication(ctx context.Context, arg UpdateMedicationPara
 		arg.DailyDose,
 		arg.ReorderThresholdDays,
 		arg.Notes,
+		arg.CurrentSupply,
+		arg.OrderedAt,
 	)
-	var i Medication
-	err := row.Scan(
-		&i.ID,
-		&i.Name,
-		&i.CurrentSupply,
-		&i.DailyDose,
-		&i.ReorderThresholdDays,
-		&i.Notes,
-		&i.LastUpdated,
-		&i.OrderedAt,
-		&i.PackageSize,
-	)
-	return i, err
-}
-
-const updateSupply = `-- name: UpdateSupply :one
-UPDATE medications
-SET current_supply = $2,
-    last_updated   = now(),
-    ordered_at     = NULL
-WHERE id = $1
-RETURNING id, name, current_supply, daily_dose, reorder_threshold_days, notes, last_updated, ordered_at, package_size
-`
-
-type UpdateSupplyParams struct {
-	ID            int64          `json:"id"`
-	CurrentSupply pgtype.Numeric `json:"current_supply"`
-}
-
-func (q *Queries) UpdateSupply(ctx context.Context, arg UpdateSupplyParams) (Medication, error) {
-	row := q.db.QueryRow(ctx, updateSupply, arg.ID, arg.CurrentSupply)
 	var i Medication
 	err := row.Scan(
 		&i.ID,

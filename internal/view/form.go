@@ -51,7 +51,7 @@ func NewMedicationForm() MedicationFormView {
 // EditMedicationForm returns a form pre-filled from med for editing.
 //
 // CurrentSupply is the units remaining as of now, not the raw recorded value:
-// saving the form re-anchors last_updated to now (via UpdateSupply), so using
+// saving the form re-anchors last_updated to now (via UpdateMedication), so using
 // the remaining count keeps the dashboard's days-remaining unchanged when other
 // fields (e.g. the ordered date) are edited without touching the supply.
 func EditMedicationForm(med db.Medication, now time.Time) MedicationFormView {
