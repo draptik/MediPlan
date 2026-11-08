@@ -1,7 +1,7 @@
 # MediPlan
 
 ![CI](https://github.com/draptik/MediPlan/actions/workflows/ci.yml/badge.svg)
-![Coverage](https://img.shields.io/badge/Coverage-61.1%25-yellow)
+![Coverage](https://img.shields.io/badge/Coverage-64.5%25-yellow)
 
 Personal medication reorder reminder app. Tracks remaining supply and sends a daily email when it's time to reorder.
 
