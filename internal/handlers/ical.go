@@ -32,13 +32,13 @@ func buildICAL(name string, thresholdDate, expirationDate time.Time) string {
 	writeEvent(&b, fmt.Sprintf("reorder-%s-%s@mediplan", slug(name), suffix),
 		dtstamp,
 		thresholdDate.Format("20060102"),
-		fmt.Sprintf("💊 Reorder: %s", name),
+		fmt.Sprintf("💊 Reorder: %s", escapeText(name)),
 	)
 
 	writeEvent(&b, fmt.Sprintf("expiry-%s-%s@mediplan", slug(name), suffix),
 		dtstamp,
 		expirationDate.Format("20060102"),
-		fmt.Sprintf("💊 Expiration: %s", name),
+		fmt.Sprintf("💊 Expiration: %s", escapeText(name)),
 	)
 
 	b.WriteString("END:VCALENDAR\r\n")
@@ -59,6 +59,18 @@ func randomSuffix() string {
 	buf := make([]byte, 8)
 	_, _ = rand.Read(buf) // crypto/rand.Read never returns an error
 	return hex.EncodeToString(buf)
+}
+
+// escapeText escapes an RFC 5545 TEXT value (section 3.3.11): backslash,
+// semicolon, comma and newline must not appear raw.
+func escapeText(s string) string {
+	return strings.NewReplacer(
+		`\`, `\\`,
+		";", `\;`,
+		",", `\,`,
+		"\r\n", `\n`,
+		"\n", `\n`,
+	).Replace(s)
 }
 
 // slug converts a medication name to a simple lowercase identifier for use in UIDs.
@@ -90,7 +102,7 @@ func (h *MedicationHandler) DownloadICAL(w http.ResponseWriter, r *http.Request)
 	v := view.BuildMedicationView(med, time.Now())
 
 	w.Header().Set("Content-Type", "text/calendar; charset=utf-8")
-	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s.ics"`, med.Name))
+	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s.ics"`, slug(med.Name)))
 	if _, err := fmt.Fprint(w, buildICAL(med.Name, v.ThresholdDate, v.ExpirationDate)); err != nil {
 		http.Error(w, "failed to write response", http.StatusInternalServerError)
 	}
