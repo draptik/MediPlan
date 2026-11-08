@@ -2,7 +2,6 @@
 package handlers
 
 import (
-	"context"
 	"errors"
 	"net/http"
 	"strconv"
@@ -32,7 +31,7 @@ func NewMedicationHandler(queries *db.Queries, debugMode bool) *MedicationHandle
 }
 
 func (h *MedicationHandler) Dashboard(w http.ResponseWriter, r *http.Request) {
-	meds, err := h.queries.ListMedications(context.Background())
+	meds, err := h.queries.ListMedications(r.Context())
 	if err != nil {
 		http.Error(w, "failed to load medications", http.StatusInternalServerError)
 		return
@@ -63,7 +62,7 @@ func (h *MedicationHandler) Add(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if _, err := h.queries.CreateMedication(context.Background(), params); err != nil {
+	if _, err := h.queries.CreateMedication(r.Context(), params); err != nil {
 		http.Error(w, "failed to create medication", http.StatusInternalServerError)
 		return
 	}
@@ -78,7 +77,7 @@ func (h *MedicationHandler) EditPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	med, err := h.queries.GetMedication(context.Background(), id)
+	med, err := h.queries.GetMedication(r.Context(), id)
 	if err != nil {
 		http.NotFound(w, r)
 		return
@@ -106,7 +105,7 @@ func (h *MedicationHandler) Edit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if _, err := h.queries.UpdateMedication(context.Background(), db.UpdateMedicationParams{
+	if _, err := h.queries.UpdateMedication(r.Context(), db.UpdateMedicationParams{
 		ID:                   id,
 		Name:                 params.Name,
 		PackageSize:          params.PackageSize,
@@ -166,7 +165,7 @@ func (h *MedicationHandler) UpdateSupply(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	med, err := h.queries.GetMedication(context.Background(), id)
+	med, err := h.queries.GetMedication(r.Context(), id)
 	if err != nil {
 		http.NotFound(w, r)
 		return
@@ -181,7 +180,7 @@ func (h *MedicationHandler) UpdateSupply(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	if _, err := h.queries.RefillSupply(context.Background(), db.RefillSupplyParams{
+	if _, err := h.queries.RefillSupply(r.Context(), db.RefillSupplyParams{
 		ID:            id,
 		CurrentSupply: pg,
 	}); err != nil {
@@ -199,7 +198,7 @@ func (h *MedicationHandler) MarkOrdered(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	if _, err := h.queries.MarkOrdered(context.Background(), id); err != nil {
+	if _, err := h.queries.MarkOrdered(r.Context(), id); err != nil {
 		http.Error(w, "failed to mark as ordered", http.StatusInternalServerError)
 		return
 	}
@@ -214,7 +213,7 @@ func (h *MedicationHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.queries.DeleteMedication(context.Background(), id); err != nil {
+	if err := h.queries.DeleteMedication(r.Context(), id); err != nil {
 		http.Error(w, "failed to delete medication", http.StatusInternalServerError)
 		return
 	}

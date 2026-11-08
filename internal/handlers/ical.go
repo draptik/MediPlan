@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
@@ -82,7 +81,7 @@ func (h *MedicationHandler) DownloadICAL(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	med, err := h.queries.GetMedication(context.Background(), id)
+	med, err := h.queries.GetMedication(r.Context(), id)
 	if err != nil {
 		http.NotFound(w, r)
 		return

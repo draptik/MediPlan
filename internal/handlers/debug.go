@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"context"
 	"log"
 	"net/http"
 	"time"
@@ -21,7 +20,7 @@ func NewDebugHandler(cfg *config.Config, queries *db.Queries) *DebugHandler {
 }
 
 func (h *DebugHandler) SendReminder(w http.ResponseWriter, r *http.Request) {
-	items, err := notify.BuildReminderItems(context.Background(), h.queries)
+	items, err := notify.BuildReminderItems(r.Context(), h.queries)
 	if err != nil {
 		http.Error(w, "failed to load medications", http.StatusInternalServerError)
 		return
