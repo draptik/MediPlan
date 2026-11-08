@@ -5,11 +5,8 @@ import (
 	"encoding/hex"
 	"fmt"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
-
-	"github.com/go-chi/chi/v5"
 
 	"github.com/draptik/mediplan/internal/view"
 )
@@ -87,15 +84,8 @@ func slug(name string) string {
 }
 
 func (h *MedicationHandler) DownloadICAL(w http.ResponseWriter, r *http.Request) {
-	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
-	if err != nil {
-		http.NotFound(w, r)
-		return
-	}
-
-	med, err := h.queries.GetMedication(r.Context(), id)
-	if err != nil {
-		http.NotFound(w, r)
+	med, ok := h.loadMedication(w, r)
+	if !ok {
 		return
 	}
 

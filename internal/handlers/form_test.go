@@ -127,8 +127,8 @@ func TestParseMedicationForm_NonNumericDose(t *testing.T) {
 	}
 }
 
-func TestParseMedicationEditForm_ValidInput(t *testing.T) {
-	params, err := parseMedicationEditForm(formRequest(validEditForm()))
+func TestParseMedicationFormWithSupply_ValidInput(t *testing.T) {
+	params, err := parseMedicationFormWithSupply(formRequest(validEditForm()))
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -139,47 +139,47 @@ func TestParseMedicationEditForm_ValidInput(t *testing.T) {
 	}
 }
 
-func TestParseMedicationEditForm_ZeroCurrentSupplyIsValid(t *testing.T) {
+func TestParseMedicationFormWithSupply_ZeroCurrentSupplyIsValid(t *testing.T) {
 	v := validEditForm()
 	v.Set("current_supply", "0")
 
-	_, err := parseMedicationEditForm(formRequest(v))
+	_, err := parseMedicationFormWithSupply(formRequest(v))
 	if err != nil {
 		t.Errorf("unexpected error for current_supply = 0: %v", err)
 	}
 }
 
-func TestParseMedicationEditForm_MissingCurrentSupply(t *testing.T) {
+func TestParseMedicationFormWithSupply_MissingCurrentSupply(t *testing.T) {
 	v := validEditForm()
 	v.Del("current_supply")
 
-	_, err := parseMedicationEditForm(formRequest(v))
+	_, err := parseMedicationFormWithSupply(formRequest(v))
 	if err == nil {
 		t.Error("expected error for missing current_supply")
 	}
 }
 
-func TestParseMedicationEditForm_NegativeCurrentSupply(t *testing.T) {
+func TestParseMedicationFormWithSupply_NegativeCurrentSupply(t *testing.T) {
 	v := validEditForm()
 	v.Set("current_supply", "-1")
 
-	_, err := parseMedicationEditForm(formRequest(v))
+	_, err := parseMedicationFormWithSupply(formRequest(v))
 	if err == nil {
 		t.Error("expected error for negative current_supply")
 	}
 }
 
-func TestParseMedicationEditForm_NonNumericCurrentSupply(t *testing.T) {
+func TestParseMedicationFormWithSupply_NonNumericCurrentSupply(t *testing.T) {
 	v := validEditForm()
 	v.Set("current_supply", "lots")
 
-	_, err := parseMedicationEditForm(formRequest(v))
+	_, err := parseMedicationFormWithSupply(formRequest(v))
 	if err == nil {
 		t.Error("expected error for non-numeric current_supply")
 	}
 }
 
-func TestParseMedicationEditForm_ErrorNamesTheInvalidField(t *testing.T) {
+func TestParseMedicationFormWithSupply_ErrorNamesTheInvalidField(t *testing.T) {
 	tests := []struct {
 		field string
 		value string
@@ -196,7 +196,7 @@ func TestParseMedicationEditForm_ErrorNamesTheInvalidField(t *testing.T) {
 			v := validEditForm()
 			v.Set(tt.field, tt.value)
 
-			_, err := parseMedicationEditForm(formRequest(v))
+			_, err := parseMedicationFormWithSupply(formRequest(v))
 			if !errors.Is(err, tt.want) {
 				t.Errorf("err = %v, want %v", err, tt.want)
 			}

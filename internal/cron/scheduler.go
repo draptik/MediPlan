@@ -40,23 +40,13 @@ func Start(cfg *config.Config, queries *db.Queries) (*cron.Cron, error) {
 }
 
 func runReminder(cfg *config.Config, queries *db.Queries) {
-	ctx := context.Background()
-
-	items, err := notify.BuildReminderItems(ctx, queries)
-	if err != nil {
-		log.Printf("[cron] reminder: failed to load medications: %v", err)
-		return
-	}
-
-	if len(items) == 0 {
+	sent, err := notify.RunReminder(context.Background(), cfg, queries)
+	switch {
+	case err != nil:
+		log.Printf("[cron] reminder: %v", err)
+	case sent == 0:
 		log.Println("[cron] reminder: no medications below threshold, skipping email")
-		return
+	default:
+		log.Printf("[cron] reminder: sent for %d medication(s) at %s", sent, time.Now().Format(time.RFC3339))
 	}
-
-	if err := notify.SendReminder(cfg, items); err != nil {
-		log.Printf("[cron] reminder: failed to send email: %v", err)
-		return
-	}
-
-	log.Printf("[cron] reminder: sent for %d medication(s) at %s", len(items), time.Now().Format(time.RFC3339))
 }

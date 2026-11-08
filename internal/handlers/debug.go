@@ -20,24 +20,18 @@ func NewDebugHandler(cfg *config.Config, queries *db.Queries) *DebugHandler {
 }
 
 func (h *DebugHandler) SendReminder(w http.ResponseWriter, r *http.Request) {
-	items, err := notify.BuildReminderItems(r.Context(), h.queries)
+	sent, err := notify.RunReminder(r.Context(), h.cfg, h.queries)
 	if err != nil {
-		http.Error(w, "failed to load medications", http.StatusInternalServerError)
+		log.Printf("[debug] send-reminder: %v", err)
+		http.Error(w, "failed to send reminder", http.StatusInternalServerError)
 		return
 	}
 
-	if len(items) == 0 {
+	if sent == 0 {
 		log.Println("[debug] send-reminder: no medications below threshold, no email sent")
-		http.Redirect(w, r, "/", http.StatusFound)
-		return
+	} else {
+		log.Printf("[debug] send-reminder: sent reminder for %d medication(s) at %s", sent, time.Now().Format(time.RFC3339))
 	}
 
-	if err := notify.SendReminder(h.cfg, items); err != nil {
-		log.Printf("[debug] send-reminder: failed to send email: %v", err)
-		http.Error(w, "failed to send reminder email", http.StatusInternalServerError)
-		return
-	}
-
-	log.Printf("[debug] send-reminder: sent reminder for %d medication(s) at %s", len(items), time.Now().Format(time.RFC3339))
 	http.Redirect(w, r, "/", http.StatusFound)
 }

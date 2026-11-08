@@ -81,7 +81,7 @@ func run() error {
 		r.Post("/medications/add", medHandler.Add)
 		r.Get("/medications/{id}/edit", medHandler.EditPage)
 		r.Post("/medications/{id}/edit", medHandler.Edit)
-		r.Post("/medications/{id}/supply", medHandler.UpdateSupply)
+		r.Post("/medications/{id}/supply", medHandler.Refill)
 		r.Post("/medications/{id}/ordered", medHandler.MarkOrdered)
 		r.Post("/medications/{id}/delete", medHandler.Delete)
 		r.Get("/medications/{id}/ical", medHandler.DownloadICAL)

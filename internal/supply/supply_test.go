@@ -133,7 +133,7 @@ func TestMedicationStatus(t *testing.T) {
 		name      string
 		days      int
 		threshold int32
-		want      string
+		want      Status
 	}{
 		{"well above threshold", 30, 7, "ok"},
 		{"just above threshold", 8, 7, "ok"},
@@ -164,7 +164,7 @@ func TestSupplyCalculation(t *testing.T) {
 		elapsedDays int
 		wantUnits   int
 		wantDays    int
-		wantStatus  string
+		wantStatus  Status
 	}{
 		{
 			name:   "fresh stock, no consumption",

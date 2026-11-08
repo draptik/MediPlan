@@ -60,7 +60,7 @@ func (h *MedicationHandler) AddPage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *MedicationHandler) Add(w http.ResponseWriter, r *http.Request) {
-	params, err := parseMedicationEditForm(r)
+	params, err := parseMedicationFormWithSupply(r)
 	if err != nil {
 		render(w, "medication_form", view.AddFormFromInput(medicationFormInput(r), time.Now()).WithError(err.Error()))
 		return
@@ -75,15 +75,8 @@ func (h *MedicationHandler) Add(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *MedicationHandler) EditPage(w http.ResponseWriter, r *http.Request) {
-	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
-	if err != nil {
-		http.NotFound(w, r)
-		return
-	}
-
-	med, err := h.queries.GetMedication(r.Context(), id)
-	if err != nil {
-		http.NotFound(w, r)
+	med, ok := h.loadMedication(w, r)
+	if !ok {
 		return
 	}
 
@@ -91,13 +84,12 @@ func (h *MedicationHandler) EditPage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *MedicationHandler) Edit(w http.ResponseWriter, r *http.Request) {
-	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
-	if err != nil {
-		http.NotFound(w, r)
+	id, ok := medicationID(w, r)
+	if !ok {
 		return
 	}
 
-	params, err := parseMedicationEditForm(r)
+	params, err := parseMedicationFormWithSupply(r)
 	if err != nil {
 		render(w, "medication_form", view.EditFormFromInput(id, medicationFormInput(r), time.Now()).WithError(err.Error()))
 		return
@@ -162,31 +154,18 @@ func parseOrderedAt(v string, now time.Time) (pgtype.Timestamptz, error) {
 	return pgtype.Timestamptz{Time: noon, Valid: true}, nil
 }
 
-func (h *MedicationHandler) UpdateSupply(w http.ResponseWriter, r *http.Request) {
-	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
-	if err != nil {
-		http.NotFound(w, r)
+// Refill adds one package to the projected remaining supply.
+func (h *MedicationHandler) Refill(w http.ResponseWriter, r *http.Request) {
+	med, ok := h.loadMedication(w, r)
+	if !ok {
 		return
 	}
 
-	med, err := h.queries.GetMedication(r.Context(), id)
-	if err != nil {
-		http.NotFound(w, r)
-		return
-	}
-
-	pkgSize, _ := med.PackageSize.Float64Value()
-	newSupply := supply.UnitsRemaining(med, time.Now()) + int(pkgSize.Float64)
-
-	var pg pgtype.Numeric
-	if err := pg.Scan(strconv.Itoa(newSupply)); err != nil {
-		http.Error(w, "failed to compute supply", http.StatusInternalServerError)
-		return
-	}
+	newSupply := supply.UnitsRemaining(med, time.Now()) + db.NumericToInt(med.PackageSize)
 
 	if _, err := h.queries.RefillSupply(r.Context(), db.RefillSupplyParams{
-		ID:            id,
-		CurrentSupply: pg,
+		ID:            med.ID,
+		CurrentSupply: db.IntToNumeric(newSupply),
 	}); err != nil {
 		http.Error(w, "failed to update supply", http.StatusInternalServerError)
 		return
@@ -196,9 +175,8 @@ func (h *MedicationHandler) UpdateSupply(w http.ResponseWriter, r *http.Request)
 }
 
 func (h *MedicationHandler) MarkOrdered(w http.ResponseWriter, r *http.Request) {
-	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
-	if err != nil {
-		http.NotFound(w, r)
+	id, ok := medicationID(w, r)
+	if !ok {
 		return
 	}
 
@@ -211,9 +189,8 @@ func (h *MedicationHandler) MarkOrdered(w http.ResponseWriter, r *http.Request) 
 }
 
 func (h *MedicationHandler) Delete(w http.ResponseWriter, r *http.Request) {
-	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
-	if err != nil {
-		http.NotFound(w, r)
+	id, ok := medicationID(w, r)
+	if !ok {
 		return
 	}
 
@@ -225,7 +202,7 @@ func (h *MedicationHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/", http.StatusFound)
 }
 
-func parseMedicationEditForm(r *http.Request) (db.CreateMedicationParams, error) {
+func parseMedicationFormWithSupply(r *http.Request) (db.CreateMedicationParams, error) {
 	params, err := parseMedicationForm(r)
 	if err != nil {
 		return db.CreateMedicationParams{}, err
@@ -236,9 +213,7 @@ func parseMedicationEditForm(r *http.Request) (db.CreateMedicationParams, error)
 		return db.CreateMedicationParams{}, err
 	}
 
-	if err := params.CurrentSupply.Scan(strconv.Itoa(count)); err != nil {
-		return db.CreateMedicationParams{}, err
-	}
+	params.CurrentSupply = db.IntToNumeric(count)
 
 	return params, nil
 }
@@ -259,20 +234,10 @@ func parseMedicationForm(r *http.Request) (db.CreateMedicationParams, error) {
 		return db.CreateMedicationParams{}, err
 	}
 
-	var pgPkgSize, pgDose pgtype.Numeric
-
-	if err := pgPkgSize.Scan(strconv.Itoa(pkgSize)); err != nil {
-		return db.CreateMedicationParams{}, err
-	}
-
-	if err := pgDose.Scan(strconv.Itoa(dose)); err != nil {
-		return db.CreateMedicationParams{}, err
-	}
-
 	return db.CreateMedicationParams{
 		Name:                 r.FormValue("name"),
-		PackageSize:          pgPkgSize,
-		DailyDose:            pgDose,
+		PackageSize:          db.IntToNumeric(pkgSize),
+		DailyDose:            db.IntToNumeric(dose),
 		ReorderThresholdDays: int32(threshold),
 		Notes:                r.FormValue("notes"),
 	}, nil
@@ -287,4 +252,34 @@ func parseIntField(r *http.Request, field string, minValue int, invalidErr error
 	}
 
 	return n, nil
+}
+
+// medicationID parses the {id} URL parameter, answering 404 when it is not a
+// valid ID. The bool reports whether the caller should continue.
+func medicationID(w http.ResponseWriter, r *http.Request) (int64, bool) {
+	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	if err != nil {
+		http.NotFound(w, r)
+		return 0, false
+	}
+
+	return id, true
+}
+
+// loadMedication fetches the medication named by the {id} URL parameter,
+// answering 404 when it does not exist. The bool reports whether the caller
+// should continue.
+func (h *MedicationHandler) loadMedication(w http.ResponseWriter, r *http.Request) (db.Medication, bool) {
+	id, ok := medicationID(w, r)
+	if !ok {
+		return db.Medication{}, false
+	}
+
+	med, err := h.queries.GetMedication(r.Context(), id)
+	if err != nil {
+		http.NotFound(w, r)
+		return db.Medication{}, false
+	}
+
+	return med, true
 }
