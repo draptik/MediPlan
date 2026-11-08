@@ -2,6 +2,7 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"strconv"
@@ -26,27 +27,38 @@ type Config struct {
 	RememberMeDays int
 }
 
-func Load() *Config {
+// Load reads the configuration from the environment. It reports every missing
+// or invalid variable at once, so a misconfigured deployment can be fixed in
+// one pass.
+func Load() (*Config, error) {
+	var errs []error
+	required := func(key string) string {
+		v, err := requireEnv(key)
+		errs = append(errs, err)
+		return v
+	}
+
 	hour, minute, err := parseNotifyTime(getEnv("NOTIFY_TIME", "08:00"))
 	if err != nil {
-		panic(fmt.Sprintf("invalid NOTIFY_TIME: %v", err))
+		errs = append(errs, fmt.Errorf("invalid NOTIFY_TIME: %w", err))
 	}
 
-	rememberMeDays, err := strconv.Atoi(getEnv("REMEMBER_ME_DAYS", "30"))
+	rememberMeRaw := getEnv("REMEMBER_ME_DAYS", "30")
+	rememberMeDays, err := strconv.Atoi(rememberMeRaw)
 	if err != nil || rememberMeDays <= 0 {
-		panic(fmt.Sprintf("invalid REMEMBER_ME_DAYS: must be a positive integer, got %q", getEnv("REMEMBER_ME_DAYS", "30")))
+		errs = append(errs, fmt.Errorf("invalid REMEMBER_ME_DAYS: must be a positive integer, got %q", rememberMeRaw))
 	}
 
-	return &Config{
-		DatabaseURL:    mustEnv("DATABASE_URL"),
-		AdminUser:      mustEnv("ADMIN_USER"),
-		AdminPass:      mustEnv("ADMIN_PASS"),
-		SessionSecret:  mustEnv("SESSION_SECRET"),
-		SMTPHost:       mustEnv("SMTP_HOST"),
+	cfg := &Config{
+		DatabaseURL:    required("DATABASE_URL"),
+		AdminUser:      required("ADMIN_USER"),
+		AdminPass:      required("ADMIN_PASS"),
+		SessionSecret:  required("SESSION_SECRET"),
+		SMTPHost:       required("SMTP_HOST"),
 		SMTPPort:       getEnv("SMTP_PORT", "587"),
-		SMTPUser:       mustEnv("SMTP_USER"),
-		SMTPPass:       mustEnv("SMTP_PASS"),
-		NotifyEmail:    mustEnv("NOTIFY_EMAIL"),
+		SMTPUser:       required("SMTP_USER"),
+		SMTPPass:       required("SMTP_PASS"),
+		NotifyEmail:    required("NOTIFY_EMAIL"),
 		NotifyHour:     hour,
 		NotifyMinute:   minute,
 		AppURL:         getEnv("APP_URL", "http://localhost:8080"),
@@ -54,6 +66,12 @@ func Load() *Config {
 		DebugMode:      getEnv("DEBUG_MODE", "") == "true",
 		RememberMeDays: rememberMeDays,
 	}
+
+	if err := errors.Join(errs...); err != nil {
+		return nil, err
+	}
+
+	return cfg, nil
 }
 
 // parseNotifyTime parses a time string in "HH:MM" format and returns the hour and minute.
@@ -76,13 +94,13 @@ func parseNotifyTime(s string) (hour, minute int, err error) {
 	return hour, minute, nil
 }
 
-func mustEnv(key string) string {
+func requireEnv(key string) (string, error) {
 	v := os.Getenv(key)
 	if v == "" {
-		panic("missing required environment variable: " + key)
+		return "", fmt.Errorf("missing required environment variable: %s", key)
 	}
 
-	return v
+	return v, nil
 }
 
 func getEnv(key, fallback string) string {

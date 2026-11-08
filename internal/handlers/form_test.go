@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"errors"
 	"net/http"
 	"net/url"
 	"strings"
@@ -175,5 +176,30 @@ func TestParseMedicationEditForm_NonNumericCurrentSupply(t *testing.T) {
 	_, err := parseMedicationEditForm(formRequest(v))
 	if err == nil {
 		t.Error("expected error for non-numeric current_supply")
+	}
+}
+
+func TestParseMedicationEditForm_ErrorNamesTheInvalidField(t *testing.T) {
+	tests := []struct {
+		field string
+		value string
+		want  error
+	}{
+		{"package_size", "0", errPackageSizeInvalid},
+		{"dose", "abc", errDailyDoseInvalid},
+		{"threshold", "", errThresholdInvalid},
+		{"current_supply", "-1", errSupplyInvalid},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.field, func(t *testing.T) {
+			v := validEditForm()
+			v.Set(tt.field, tt.value)
+
+			_, err := parseMedicationEditForm(formRequest(v))
+			if !errors.Is(err, tt.want) {
+				t.Errorf("err = %v, want %v", err, tt.want)
+			}
+		})
 	}
 }

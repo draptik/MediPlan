@@ -17,8 +17,12 @@ import (
 )
 
 var (
-	errOrderedAtInvalid = errors.New("ordered date must be a valid date")
-	errOrderedAtFuture  = errors.New("ordered date cannot be in the future")
+	errOrderedAtInvalid   = errors.New("ordered date must be a valid date")
+	errOrderedAtFuture    = errors.New("ordered date cannot be in the future")
+	errPackageSizeInvalid = errors.New("package size must be a whole number of at least 1")
+	errDailyDoseInvalid   = errors.New("daily dose must be a whole number of at least 1")
+	errThresholdInvalid   = errors.New("reorder threshold must be a whole number of at least 1 day")
+	errSupplyInvalid      = errors.New("current supply must be a whole number of 0 or more")
 )
 
 type MedicationHandler struct {
@@ -227,9 +231,9 @@ func parseMedicationEditForm(r *http.Request) (db.CreateMedicationParams, error)
 		return db.CreateMedicationParams{}, err
 	}
 
-	count, err := strconv.Atoi(r.FormValue("current_supply"))
-	if err != nil || count < 0 {
-		return db.CreateMedicationParams{}, strconv.ErrSyntax
+	count, err := parseIntField(r, "current_supply", 0, errSupplyInvalid)
+	if err != nil {
+		return db.CreateMedicationParams{}, err
 	}
 
 	if err := params.CurrentSupply.Scan(strconv.Itoa(count)); err != nil {
@@ -240,19 +244,19 @@ func parseMedicationEditForm(r *http.Request) (db.CreateMedicationParams, error)
 }
 
 func parseMedicationForm(r *http.Request) (db.CreateMedicationParams, error) {
-	pkgSize, err := strconv.Atoi(r.FormValue("package_size"))
-	if err != nil || pkgSize <= 0 {
-		return db.CreateMedicationParams{}, strconv.ErrSyntax
+	pkgSize, err := parseIntField(r, "package_size", 1, errPackageSizeInvalid)
+	if err != nil {
+		return db.CreateMedicationParams{}, err
 	}
 
-	dose, err := strconv.Atoi(r.FormValue("dose"))
-	if err != nil || dose <= 0 {
-		return db.CreateMedicationParams{}, strconv.ErrSyntax
+	dose, err := parseIntField(r, "dose", 1, errDailyDoseInvalid)
+	if err != nil {
+		return db.CreateMedicationParams{}, err
 	}
 
-	threshold, err := strconv.Atoi(r.FormValue("threshold"))
-	if err != nil || threshold <= 0 {
-		return db.CreateMedicationParams{}, strconv.ErrSyntax
+	threshold, err := parseIntField(r, "threshold", 1, errThresholdInvalid)
+	if err != nil {
+		return db.CreateMedicationParams{}, err
 	}
 
 	var pgPkgSize, pgDose pgtype.Numeric
@@ -272,4 +276,15 @@ func parseMedicationForm(r *http.Request) (db.CreateMedicationParams, error) {
 		ReorderThresholdDays: int32(threshold),
 		Notes:                r.FormValue("notes"),
 	}, nil
+}
+
+// parseIntField parses a whole-number form field that must be at least minValue,
+// returning invalidErr (a user-facing message naming the field) otherwise.
+func parseIntField(r *http.Request, field string, minValue int, invalidErr error) (int, error) {
+	n, err := strconv.Atoi(r.FormValue(field))
+	if err != nil || n < minValue {
+		return 0, invalidErr
+	}
+
+	return n, nil
 }

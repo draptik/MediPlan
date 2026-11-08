@@ -30,7 +30,10 @@ func run() error {
 		log.Println("no .env file found, using environment variables")
 	}
 
-	cfg := config.Load()
+	cfg, err := config.Load()
+	if err != nil {
+		return fmt.Errorf("invalid configuration: %w", err)
+	}
 
 	if err := db.RunMigrations(cfg.DatabaseURL); err != nil {
 		return fmt.Errorf("migrations failed: %w", err)
@@ -44,7 +47,10 @@ func run() error {
 
 	queries := db.New(pool)
 
-	scheduler := medicron.Start(cfg, queries)
+	scheduler, err := medicron.Start(cfg, queries)
+	if err != nil {
+		return fmt.Errorf("scheduler: %w", err)
+	}
 	defer scheduler.Stop()
 
 	authHandler := handlers.NewAuthHandler(cfg.AdminUser, cfg.AdminPass, cfg.SessionSecret,

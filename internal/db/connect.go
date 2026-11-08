@@ -3,6 +3,7 @@ package db
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/golang-migrate/migrate/v4"
@@ -30,16 +31,18 @@ func RunMigrations(databaseURL string) (err error) {
 		return fmt.Errorf("create migrator: %w", err)
 	}
 	defer func() {
+		// Join rather than overwrite, so a close failure never hides the
+		// migration error itself.
 		sourceErr, dbErr := m.Close()
 		if sourceErr != nil {
-			err = fmt.Errorf("close migration source: %w", sourceErr)
+			err = errors.Join(err, fmt.Errorf("close migration source: %w", sourceErr))
 		}
 		if dbErr != nil {
-			err = fmt.Errorf("close migration db: %w", dbErr)
+			err = errors.Join(err, fmt.Errorf("close migration db: %w", dbErr))
 		}
 	}()
 
-	if err := m.Up(); err != nil && err != migrate.ErrNoChange {
+	if err := m.Up(); err != nil && !errors.Is(err, migrate.ErrNoChange) {
 		return fmt.Errorf("run migrations: %w", err)
 	}
 
