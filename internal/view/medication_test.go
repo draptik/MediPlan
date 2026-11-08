@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/draptik/mediplan/internal/db"
+	"github.com/draptik/mediplan/internal/supply"
 )
 
 var baseTime = time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
@@ -46,7 +47,7 @@ func TestBuildMedicationView_DaysAndStatus(t *testing.T) {
 		threshold  int32
 		daysAgo    int
 		wantDays   int
-		wantStatus string
+		wantStatus supply.Status
 	}{
 		{
 			name:   "ok: plenty of supply",
@@ -157,9 +158,6 @@ func TestBuildMedicationView_LabelsAndDates(t *testing.T) {
 	if v.UnitsRemaining != 30 {
 		t.Errorf("UnitsRemaining = %d, want 30", v.UnitsRemaining)
 	}
-	if v.PackageSize != 90 {
-		t.Errorf("PackageSize = %d, want 90", v.PackageSize)
-	}
 	if v.RefillLabel != "Refill (+90 units)" {
 		t.Errorf("RefillLabel = %q, want 'Refill (+90 units)'", v.RefillLabel)
 	}
@@ -223,7 +221,7 @@ func TestBuildMedicationView_Snoozed(t *testing.T) {
 	})
 }
 
-func mkView(name, status string, days int) MedicationView {
+func mkView(name string, status supply.Status, days int) MedicationView {
 	return MedicationView{
 		Medication:    db.Medication{Name: name},
 		Status:        status,

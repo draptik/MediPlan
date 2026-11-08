@@ -7,26 +7,35 @@ import (
 	"github.com/draptik/mediplan/internal/db"
 )
 
+// Status is a medication's urgency. Its value doubles as a CSS class suffix.
+type Status string
+
+const (
+	StatusOK       Status = "ok"
+	StatusWarning  Status = "warning"
+	StatusCritical Status = "critical"
+)
+
 // UnitsRemaining returns the projected units left at the given point in time,
 // based on supply recorded at last_updated and whole days consumed since then.
 func UnitsRemaining(m db.Medication, now time.Time) int {
-	supply, _ := m.CurrentSupply.Float64Value()
-	dose, _ := m.DailyDose.Float64Value()
+	supply := db.NumericToInt(m.CurrentSupply)
+	dose := db.NumericToInt(m.DailyDose)
 
-	if !supply.Valid || !dose.Valid || dose.Float64 == 0 {
+	if dose == 0 {
 		return 0
 	}
 
 	nowDate := now.UTC().Truncate(24 * time.Hour)
 	lastDate := m.LastUpdated.Time.UTC().Truncate(24 * time.Hour)
 	elapsedDays := int(nowDate.Sub(lastDate).Hours() / 24)
-	remaining := int(supply.Float64) - elapsedDays*int(dose.Float64)
 
-	if remaining < 0 {
-		return 0
-	}
+	return max(supply-elapsedDays*dose, 0)
+}
 
-	return remaining
+// DaysRemaining returns the projected whole days of supply left at now.
+func DaysRemaining(m db.Medication, now time.Time) int {
+	return DaysFromUnits(UnitsRemaining(m, now), db.NumericToInt(m.DailyDose))
 }
 
 // DaysFromUnits converts units remaining to days remaining given a daily dose.
@@ -38,14 +47,14 @@ func DaysFromUnits(units, dailyDose int) int {
 	return units / dailyDose
 }
 
-// MedicationStatus returns "ok", "warning", or "critical" based on days remaining vs threshold.
-func MedicationStatus(daysLeft int, thresholdDays int32) string {
+// MedicationStatus classifies days remaining against the reorder threshold.
+func MedicationStatus(daysLeft int, thresholdDays int32) Status {
 	switch {
 	case daysLeft <= 0:
-		return "critical"
+		return StatusCritical
 	case daysLeft <= int(thresholdDays):
-		return "warning"
+		return StatusWarning
 	default:
-		return "ok"
+		return StatusOK
 	}
 }

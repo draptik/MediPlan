@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"bytes"
-	"html/template"
 	"strings"
 	"testing"
 
@@ -14,8 +13,7 @@ import (
 func renderLogin(t *testing.T, data view.LoginFormView) string {
 	t.Helper()
 	t.Chdir("../..")
-	tmpl, err := template.New("base.html").Funcs(funcMap).
-		ParseFiles("templates/base.html", "templates/login.html")
+	tmpl, err := parsePage("login")
 	if err != nil {
 		t.Fatalf("parse templates: %v", err)
 	}

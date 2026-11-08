@@ -1,6 +1,7 @@
 package config
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -70,37 +71,33 @@ func TestGetEnv_ReturnsFallbackWhenEmpty(t *testing.T) {
 	}
 }
 
-// --- mustEnv ---
+// --- requireEnv ---
 
-func TestMustEnv_ReturnsValue(t *testing.T) {
-	t.Setenv("TEST_MUSTENV_KEY", "my-value")
+func TestRequireEnv_ReturnsValue(t *testing.T) {
+	t.Setenv("TEST_REQUIREENV_KEY", "my-value")
 
-	got := mustEnv("TEST_MUSTENV_KEY")
+	got, err := requireEnv("TEST_REQUIREENV_KEY")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
 	if got != "my-value" {
-		t.Errorf("mustEnv = %q, want %q", got, "my-value")
+		t.Errorf("requireEnv = %q, want %q", got, "my-value")
 	}
 }
 
-func TestMustEnv_PanicsWhenUnset(t *testing.T) {
-	defer func() {
-		if r := recover(); r == nil {
-			t.Error("expected panic for missing env var, got none")
-		}
-	}()
-
-	mustEnv("TEST_MUSTENV_MISSING")
+func TestRequireEnv_ErrorsWhenUnset(t *testing.T) {
+	if _, err := requireEnv("TEST_REQUIREENV_MISSING"); err == nil {
+		t.Error("expected error for missing env var, got none")
+	}
 }
 
-func TestMustEnv_PanicsWhenEmpty(t *testing.T) {
-	t.Setenv("TEST_MUSTENV_EMPTY", "")
+func TestRequireEnv_ErrorsWhenEmpty(t *testing.T) {
+	t.Setenv("TEST_REQUIREENV_EMPTY", "")
 
-	defer func() {
-		if r := recover(); r == nil {
-			t.Error("expected panic for empty env var, got none")
-		}
-	}()
-
-	mustEnv("TEST_MUSTENV_EMPTY")
+	if _, err := requireEnv("TEST_REQUIREENV_EMPTY"); err == nil {
+		t.Error("expected error for empty env var, got none")
+	}
 }
 
 // --- Load ---
@@ -132,7 +129,7 @@ func TestLoad_DefaultValues(t *testing.T) {
 	t.Setenv("DEBUG_MODE", "")
 	t.Setenv("NOTIFY_TIME", "")
 
-	cfg := Load()
+	cfg := mustLoad(t)
 
 	if cfg.SMTPPort != "587" {
 		t.Errorf("SMTPPort = %q, want %q (default)", cfg.SMTPPort, "587")
@@ -167,7 +164,7 @@ func TestLoad_RememberMeDays_CustomValue(t *testing.T) {
 	setRequiredEnvVars(t)
 	t.Setenv("REMEMBER_ME_DAYS", "7")
 
-	cfg := Load()
+	cfg := mustLoad(t)
 
 	if cfg.RememberMeDays != 7 {
 		t.Errorf("RememberMeDays = %d, want 7", cfg.RememberMeDays)
@@ -178,33 +175,25 @@ func TestLoad_RememberMeDays_InvalidValue(t *testing.T) {
 	setRequiredEnvVars(t)
 	t.Setenv("REMEMBER_ME_DAYS", "not-a-number")
 
-	defer func() {
-		if r := recover(); r == nil {
-			t.Error("expected panic for invalid REMEMBER_ME_DAYS, got none")
-		}
-	}()
-
-	Load()
+	if _, err := Load(); err == nil {
+		t.Error("expected error for invalid REMEMBER_ME_DAYS, got none")
+	}
 }
 
 func TestLoad_RememberMeDays_NonPositiveValue(t *testing.T) {
 	setRequiredEnvVars(t)
 	t.Setenv("REMEMBER_ME_DAYS", "0")
 
-	defer func() {
-		if r := recover(); r == nil {
-			t.Error("expected panic for non-positive REMEMBER_ME_DAYS, got none")
-		}
-	}()
-
-	Load()
+	if _, err := Load(); err == nil {
+		t.Error("expected error for non-positive REMEMBER_ME_DAYS, got none")
+	}
 }
 
 func TestLoad_NotifyTime_CustomValue(t *testing.T) {
 	setRequiredEnvVars(t)
 	t.Setenv("NOTIFY_TIME", "14:30")
 
-	cfg := Load()
+	cfg := mustLoad(t)
 
 	if cfg.NotifyHour != 14 {
 		t.Errorf("NotifyHour = %d, want 14", cfg.NotifyHour)
@@ -219,45 +208,33 @@ func TestLoad_NotifyTime_InvalidFormat(t *testing.T) {
 	setRequiredEnvVars(t)
 	t.Setenv("NOTIFY_TIME", "8am")
 
-	defer func() {
-		if r := recover(); r == nil {
-			t.Error("expected panic for invalid NOTIFY_TIME format, got none")
-		}
-	}()
-
-	Load()
+	if _, err := Load(); err == nil {
+		t.Error("expected error for invalid NOTIFY_TIME format, got none")
+	}
 }
 
 func TestLoad_NotifyTime_HourOutOfRange(t *testing.T) {
 	setRequiredEnvVars(t)
 	t.Setenv("NOTIFY_TIME", "25:00")
 
-	defer func() {
-		if r := recover(); r == nil {
-			t.Error("expected panic for out-of-range hour, got none")
-		}
-	}()
-
-	Load()
+	if _, err := Load(); err == nil {
+		t.Error("expected error for out-of-range hour, got none")
+	}
 }
 
 func TestLoad_NotifyTime_MinuteOutOfRange(t *testing.T) {
 	setRequiredEnvVars(t)
 	t.Setenv("NOTIFY_TIME", "08:60")
 
-	defer func() {
-		if r := recover(); r == nil {
-			t.Error("expected panic for out-of-range minute, got none")
-		}
-	}()
-
-	Load()
+	if _, err := Load(); err == nil {
+		t.Error("expected error for out-of-range minute, got none")
+	}
 }
 
 func TestLoad_RequiredFieldsMapped(t *testing.T) {
 	setRequiredEnvVars(t)
 
-	cfg := Load()
+	cfg := mustLoad(t)
 
 	if cfg.DatabaseURL != "postgres://user:pass@localhost/db" {
 		t.Errorf("DatabaseURL = %q, want %q", cfg.DatabaseURL, "postgres://user:pass@localhost/db")
@@ -280,7 +257,7 @@ func TestLoad_DebugModeTrue(t *testing.T) {
 	setRequiredEnvVars(t)
 	t.Setenv("DEBUG_MODE", "true")
 
-	cfg := Load()
+	cfg := mustLoad(t)
 
 	if !cfg.DebugMode {
 		t.Error("DebugMode should be true when DEBUG_MODE=true")
@@ -291,9 +268,37 @@ func TestLoad_DebugModeOnlyTrueForExactString(t *testing.T) {
 	setRequiredEnvVars(t)
 	t.Setenv("DEBUG_MODE", "1")
 
-	cfg := Load()
+	cfg := mustLoad(t)
 
 	if cfg.DebugMode {
 		t.Error("DebugMode should be false for DEBUG_MODE=1 (only 'true' enables it)")
 	}
+}
+
+func TestLoad_ReportsAllMissingVariables(t *testing.T) {
+	setRequiredEnvVars(t)
+	t.Setenv("ADMIN_USER", "")
+	t.Setenv("SMTP_HOST", "")
+
+	_, err := Load()
+	if err == nil {
+		t.Fatal("expected error for missing variables, got none")
+	}
+
+	for _, key := range []string{"ADMIN_USER", "SMTP_HOST"} {
+		if !strings.Contains(err.Error(), key) {
+			t.Errorf("error %q does not mention %s", err, key)
+		}
+	}
+}
+
+func mustLoad(t *testing.T) *Config {
+	t.Helper()
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load: unexpected error: %v", err)
+	}
+
+	return cfg
 }

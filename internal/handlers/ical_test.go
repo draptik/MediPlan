@@ -124,3 +124,26 @@ func TestBuildICAL_UIDsUniqueAcrossExports(t *testing.T) {
 		t.Errorf("expected 4 distinct UIDs, got %d", len(seen))
 	}
 }
+
+func TestEscapeText(t *testing.T) {
+	tests := []struct{ in, want string }{
+		{"Plain", "Plain"},
+		{"A, B; C", `A\, B\; C`},
+		{`back\slash`, `back\\slash`},
+		{"two\nlines", `two\nlines`},
+	}
+
+	for _, tt := range tests {
+		if got := escapeText(tt.in); got != tt.want {
+			t.Errorf("escapeText(%q) = %q, want %q", tt.in, got, tt.want)
+		}
+	}
+}
+
+func TestBuildICAL_SummaryIsEscaped(t *testing.T) {
+	ics := buildICAL("Vitamin D, 1000 IU", time.Now(), time.Now())
+
+	if !strings.Contains(ics, `SUMMARY:💊 Reorder: Vitamin D\, 1000 IU`) {
+		t.Errorf("summary not escaped:\n%s", ics)
+	}
+}

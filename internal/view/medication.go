@@ -19,7 +19,7 @@ import (
 const dateLayout = "2006-01-02"
 
 // statusOrder ranks statuses for sorting (most urgent first).
-var statusOrder = map[string]int{"critical": 0, "warning": 1, "ok": 2}
+var statusOrder = map[supply.Status]int{supply.StatusCritical: 0, supply.StatusWarning: 1, supply.StatusOK: 2}
 
 // OrderButton holds the presentation state of the "I've ordered" button.
 type OrderButton struct {
@@ -35,10 +35,8 @@ type MedicationView struct {
 	db.Medication
 	DaysRemaining       int
 	UnitsRemaining      int
-	PackageSize         int    // shadows db.Medication.PackageSize
-	CurrentSupply       int    // shadows db.Medication.CurrentSupply
-	Status              string // "ok" | "warning" | "critical" (CSS class suffix)
-	StatusLabel         string // "🟢 OK" | "🟡 Reorder" | "🔴 Out"
+	Status              supply.Status // also the CSS class suffix
+	StatusLabel         string        // "🟢 OK" | "🟡 Reorder" | "🔴 Out"
 	Snoozed             bool
 	OrderButton         OrderButton
 	ExpirationDate      time.Time
@@ -52,10 +50,7 @@ type MedicationView struct {
 // BuildMedicationView prepares a medication for rendering as of now.
 func BuildMedicationView(m db.Medication, now time.Time) MedicationView {
 	units := supply.UnitsRemaining(m, now)
-	dose, _ := m.DailyDose.Float64Value()
-	days := supply.DaysFromUnits(units, int(dose.Float64))
-	pkgSize, _ := m.PackageSize.Float64Value()
-	curSupply, _ := m.CurrentSupply.Float64Value()
+	days := supply.DaysFromUnits(units, db.NumericToInt(m.DailyDose))
 	status := supply.MedicationStatus(days, m.ReorderThresholdDays)
 
 	snoozed := m.OrderedAt.Valid
@@ -67,14 +62,11 @@ func BuildMedicationView(m db.Medication, now time.Time) MedicationView {
 
 	expiration := now.AddDate(0, 0, days)
 	threshold := now.AddDate(0, 0, days-int(m.ReorderThresholdDays))
-	pkg := int(pkgSize.Float64)
 
 	return MedicationView{
 		Medication:          m,
 		DaysRemaining:       days,
 		UnitsRemaining:      units,
-		PackageSize:         pkg,
-		CurrentSupply:       int(curSupply.Float64),
 		Status:              status,
 		StatusLabel:         statusLabel(status),
 		Snoozed:             snoozed,
@@ -83,7 +75,7 @@ func BuildMedicationView(m db.Medication, now time.Time) MedicationView {
 		ThresholdDate:       threshold,
 		ExpirationDateLabel: expiration.Format(dateLayout),
 		ThresholdDateLabel:  threshold.Format(dateLayout),
-		RefillLabel:         fmt.Sprintf("Refill (+%d units)", pkg),
+		RefillLabel:         fmt.Sprintf("Refill (+%d units)", db.NumericToInt(m.PackageSize)),
 		OrderedAtFormatted:  orderedAtFormatted,
 	}
 }
@@ -102,11 +94,11 @@ func SortMedicationViews(views []MedicationView) {
 	})
 }
 
-func statusLabel(status string) string {
+func statusLabel(status supply.Status) string {
 	switch status {
-	case "critical":
+	case supply.StatusCritical:
 		return "🔴 Out"
-	case "warning":
+	case supply.StatusWarning:
 		return "🟡 Reorder"
 	default:
 		return "🟢 OK"

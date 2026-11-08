@@ -51,13 +51,10 @@ func NewMedicationForm() MedicationFormView {
 // EditMedicationForm returns a form pre-filled from med for editing.
 //
 // CurrentSupply is the units remaining as of now, not the raw recorded value:
-// saving the form re-anchors last_updated to now (via UpdateSupply), so using
+// saving the form re-anchors last_updated to now (via UpdateMedication), so using
 // the remaining count keeps the dashboard's days-remaining unchanged when other
 // fields (e.g. the ordered date) are edited without touching the supply.
 func EditMedicationForm(med db.Medication, now time.Time) MedicationFormView {
-	pkgSize, _ := med.PackageSize.Float64Value()
-	dose, _ := med.DailyDose.Float64Value()
-
 	orderedAt := ""
 	if med.OrderedAt.Valid {
 		orderedAt = med.OrderedAt.Time.Format(dateLayout)
@@ -67,8 +64,8 @@ func EditMedicationForm(med db.Medication, now time.Time) MedicationFormView {
 		Title:         "Edit Medication",
 		ID:            med.ID,
 		Name:          med.Name,
-		PackageSize:   strconv.Itoa(int(pkgSize.Float64)),
-		DailyDose:     strconv.Itoa(int(dose.Float64)),
+		PackageSize:   strconv.Itoa(db.NumericToInt(med.PackageSize)),
+		DailyDose:     strconv.Itoa(db.NumericToInt(med.DailyDose)),
 		Threshold:     strconv.Itoa(int(med.ReorderThresholdDays)),
 		Notes:         med.Notes,
 		CurrentSupply: strconv.Itoa(supply.UnitsRemaining(med, now)),

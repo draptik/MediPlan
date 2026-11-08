@@ -72,32 +72,7 @@ func RequireAuth(secret string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			cookie, err := r.Cookie(sessionCookieName)
-			if err != nil {
-				http.Redirect(w, r, "/login", http.StatusFound)
-				return
-			}
-
-			dot := strings.LastIndex(cookie.Value, ".")
-			if dot < 0 {
-				http.Redirect(w, r, "/login", http.StatusFound)
-				return
-			}
-			payload, sig := cookie.Value[:dot], cookie.Value[dot+1:]
-
-			expected := signValue(secret, payload)
-			if !hmac.Equal([]byte(sig), []byte(expected)) {
-				http.Redirect(w, r, "/login", http.StatusFound)
-				return
-			}
-
-			value, expiresStr, found := strings.Cut(payload, "|")
-			if !found || value != sessionValue {
-				http.Redirect(w, r, "/login", http.StatusFound)
-				return
-			}
-
-			expiresAt, err := strconv.ParseInt(expiresStr, 10, 64)
-			if err != nil || time.Now().Unix() > expiresAt {
+			if err != nil || !validSession(cookie.Value, secret, time.Now()) {
 				http.Redirect(w, r, "/login", http.StatusFound)
 				return
 			}
@@ -105,4 +80,36 @@ func RequireAuth(secret string) func(http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 		})
 	}
+}
+
+// validSession reports whether a session cookie value carries a correct
+// signature over an unexpired session payload.
+func validSession(cookieValue, secret string, now time.Time) bool {
+	payload, sig, found := cutLast(cookieValue, ".")
+	if !found {
+		return false
+	}
+
+	if !hmac.Equal([]byte(sig), []byte(signValue(secret, payload))) {
+		return false
+	}
+
+	value, expiresStr, found := strings.Cut(payload, "|")
+	if !found || value != sessionValue {
+		return false
+	}
+
+	expiresAt, err := strconv.ParseInt(expiresStr, 10, 64)
+
+	return err == nil && now.Unix() <= expiresAt
+}
+
+// cutLast is strings.Cut around the last occurrence of sep.
+func cutLast(s, sep string) (before, after string, found bool) {
+	i := strings.LastIndex(s, sep)
+	if i < 0 {
+		return s, "", false
+	}
+
+	return s[:i], s[i+len(sep):], true
 }
