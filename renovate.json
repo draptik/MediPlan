@@ -8,6 +8,15 @@
   "platformAutomerge": true,
   "labels": ["dependencies"],
   "osvVulnerabilityAlerts": true,
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "gh-actions-lock extension version used in CI",
+      "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
+      "matchStrings": ["gh extension install (?<depName>github/gh-actions-lock) --pin (?<currentValue>v[^\\s]+)"],
+      "datasourceTemplate": "github-releases"
+    }
+  ],
   "packageRules": [
     {
       "matchManagers": ["gomod"],
@@ -31,7 +40,8 @@
     },
     {
       "matchManagers": ["github-actions"],
-      "groupName": "GitHub Actions"
+      "groupName": "GitHub Actions",
+      "pinDigests": false
     },
     {
       "matchUpdateTypes": ["minor", "patch", "digest"],

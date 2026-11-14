@@ -25,12 +25,12 @@ jobs:
     steps:
       # Credentials stay persisted on purpose: git-auto-commit-action pushes the
       # badge commit with the checkout token.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: true # zizmor: ignore[artipacked]
 
       - name: Set up Go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        uses: actions/setup-go@v7.0.0
         with:
           go-version-file: go.mod
           cache: true
@@ -59,7 +59,7 @@ jobs:
           sed -i "s|!\[Coverage\](https://img\.shields\.io/badge/Coverage-[^)]*)|![Coverage](https://img.shields.io/badge/Coverage-${ENCODED}-${COLOR})|" README.md
 
       - name: Commit badge if changed
-        uses: stefanzweifel/git-auto-commit-action@d0b01107b5db882071f96de5dd4b54961ea93f4c # v7.2.1
+        uses: stefanzweifel/git-auto-commit-action@v7.2.1
         with:
           commit_message: "📊 chore: update coverage badge"
           file_pattern: README.md

@@ -28,6 +28,11 @@ pre-commit:
       glob: ".github/workflows/*.yml"
       run: zizmor --offline {staged_files}
 
+    # Checks .github/workflows/actions.lock is in sync; run `gh actions-lock` to fix.
+    actions-lock:
+      glob: ".github/workflows/*"
+      run: gh actions-lock --no-fix
+
     hadolint:
       glob: "Dockerfile"
       run: hadolint {staged_files}
