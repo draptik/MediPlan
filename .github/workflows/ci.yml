@@ -97,7 +97,7 @@ jobs:
 
       # Installs the zizmor/hadolint/trivy versions pinned in mise.toml, so CI and
       # the lefthook pre-commit checks always run the same versions.
-      - uses: jdx/mise-action@v5.2.7
+      - uses: jdx/mise-action@v5.2.8
         with:
           install_args: zizmor hadolint trivy
 
