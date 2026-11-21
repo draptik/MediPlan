@@ -418,32 +418,49 @@ the changelog instead of being dropped.
 
 ## Deployment: upgrading PostgreSQL major version
 
-Podman cannot start a new Postgres major version against an existing data volume — the data directory format is incompatible. A clean migration is required.
+A new Postgres major version cannot read a data directory written by the old one, so a
+major upgrade (e.g. 18 → 19) needs a dump and restore.
 
-**Important:** the quadlet volume must mount to `/var/lib/postgresql` (not `/var/lib/postgresql/data`). Postgres 18 will not start if the mount point is the `data` subdirectory.
+**Watch out — the upgrade does not fail loudly.** Since Postgres 18 the official image keeps
+its data in a versioned subdirectory: `PGDATA=/var/lib/postgresql/<major>/docker`. The quadlet
+mounts the volume at `/var/lib/postgresql`, so a new major version looks in a different,
+empty subdirectory (e.g. `19/docker`), **initialises a fresh empty cluster without any error**,
+and the app then runs its migrations against it. MediPlan comes up looking like all data is
+gone. The old data is still on the volume (e.g. in `18/docker`), but you must dump it
+*before* switching the image.
+
+**Important:** the quadlet volume must mount to `/var/lib/postgresql` (not
+`/var/lib/postgresql/data`). Postgres 18+ will not start if the mount point is the `data`
+subdirectory.
 
 ### Procedure
 
-1. **Dump from the running old version** (example: Postgres 17):
+The examples use 18 → 19; substitute the versions you are upgrading between.
+
+1. **Dump from the running old version:**
 
    ```bash
    podman exec mediplan-db pg_dump -U mediplan -F c mediplan > /tmp/mediplan-backup.dump
    ls -lh /tmp/mediplan-backup.dump   # verify non-empty
    ```
 
-2. **Stop services and remove the old volume:**
+2. **Stop services:**
 
    ```bash
    systemctl --user stop mediplan-app mediplan-db
-   podman volume rm systemd-mediplan-postgres
    ```
 
-   Note: Podman quadlets prefix the volume name with `systemd-` — the actual volume is `systemd-mediplan-postgres`, not `mediplan-postgres.volume`.
+   You do not need to remove the volume: the new version uses its own subdirectory and
+   leaves the old one untouched, which keeps it as a fallback until the upgrade is verified
+   (see step 6).
 
-3. **Update the quadlet image** in `~/.config/containers/systemd/mediplan-db.container`:
+3. **Update the quadlet image** in `~/.config/containers/systemd/mediplan-db.container`.
+   The image is pinned by tag *and* digest, so replace the whole `Image=` line with the one
+   from `deploy/quadlets/mediplan-db.container` in the release you are deploying — changing
+   only the tag would leave the old digest in place and keep running the old version:
 
-   ```bash
-   sed -i 's/postgres:17-alpine/postgres:18-alpine/' ~/.config/containers/systemd/mediplan-db.container
+   ```ini
+   Image=docker.io/postgres:19-alpine@sha256:<digest from the repo>
    ```
 
    Verify the volume line reads:
@@ -452,12 +469,13 @@ Podman cannot start a new Postgres major version against an existing data volume
    Volume=mediplan-postgres.volume:/var/lib/postgresql
    ```
 
-4. **Start fresh Postgres and restore:**
+4. **Start the new Postgres and restore:**
 
    ```bash
    systemctl --user daemon-reload
    systemctl --user start mediplan-db
    sleep 10
+   podman exec mediplan-db postgres --version   # confirm the new major version
    podman exec -i mediplan-db pg_restore -U mediplan -d mediplan -F c < /tmp/mediplan-backup.dump
    ```
 
@@ -467,7 +485,18 @@ Podman cannot start a new Postgres major version against an existing data volume
    systemctl --user start mediplan-app
    ```
 
-   The `schema_migrations` table is included in the dump, so golang-migrate will not re-run migrations.
+   The `schema_migrations` table is included in the dump, so golang-migrate will not re-run
+   migrations. Check in the UI that your data is there.
+
+6. **Remove the old data directory** once you are satisfied with the upgrade:
+
+   ```bash
+   podman exec mediplan-db rm -rf /var/lib/postgresql/18
+   ```
+
+   To roll back before this step, restore the old `Image=` line, run
+   `systemctl --user daemon-reload`, and restart `mediplan-db` and `mediplan-app` — the old
+   version finds its untouched data directory again. Changes made after the upgrade are lost.
 
 ## Running checks manually
 
