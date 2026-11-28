@@ -1,7 +1,13 @@
 # MediPlan
 
-![CI](https://github.com/draptik/MediPlan/actions/workflows/ci.yml/badge.svg)
+[![CI](https://github.com/draptik/MediPlan/actions/workflows/ci.yml/badge.svg)](https://github.com/draptik/MediPlan/actions/workflows/ci.yml)
 ![Coverage](https://img.shields.io/badge/Coverage-64.5%25-yellow)
+[![Release](https://img.shields.io/github/v/release/draptik/MediPlan?sort=semver)](https://github.com/draptik/MediPlan/releases/latest)
+[![Go version](https://img.shields.io/github/go-mod/go-version/draptik/MediPlan)](https://github.com/draptik/MediPlan/blob/main/go.mod)
+![Top language](https://img.shields.io/github/languages/top/draptik/MediPlan)
+![Languages](https://img.shields.io/github/languages/count/draptik/MediPlan)
+[![Last commit](https://img.shields.io/github/last-commit/draptik/MediPlan)](https://github.com/draptik/MediPlan/commits/main)
+[![Renovate](https://img.shields.io/badge/renovate-enabled-brightgreen?logo=renovatebot)](https://github.com/draptik/MediPlan/blob/main/renovate.json)
 
 Personal medication reorder reminder app. Tracks remaining supply and sends a daily email when it's time to reorder.
 
