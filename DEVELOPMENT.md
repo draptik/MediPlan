@@ -337,7 +337,10 @@ If you push a commit or tag and **no** run appears — and it's across *every* w
 Diagnose in this order:
 
 1. **GitHub outage?** Check the Actions component at <https://www.githubstatus.com>. If degraded, wait it out.
-2. **Actions minutes / spending limit?** This is the usual cause for a **private** repo: once it exhausts its included Actions minutes (or hits a `$0` spending limit), GitHub silently stops queuing runs — refs still update, but nothing fires. Check **Settings → Billing → Plans and usage** (<https://github.com/settings/billing>) and raise the limit or wait for the monthly reset. Reading the minute count via API needs the `user` token scope: `gh auth refresh -s user && gh api user/settings/billing/actions`.
+2. **Account-level restriction?** The repo is public, so runs on standard GitHub-hosted
+   runners don't use Actions minutes and a spending limit can't stop them. Check
+   **Settings → Actions** in the repo and the account's notifications for a suspension
+   or policy change.
 
 If only *one* workflow fails to fire while others run, it's a workflow-specific issue instead — check that workflow's triggers and any `paths` / `paths-ignore` filters.
 
@@ -399,9 +402,9 @@ Configuration lives in `cliff.toml`. To preview the changelog for the next relea
 GITHUB_TOKEN=$(gh auth token) git-cliff --unreleased --tag vX.Y.Z --strip header
 ```
 
-The repo is private, so git-cliff needs a token to fetch PR metadata from the GitHub
-API; without it, it fails with a 404. `--latest` would show the previous release
-instead of the upcoming one.
+`cliff.toml` fetches PR metadata from the GitHub API. The repo is public, so this works
+without a token too, but unauthenticated requests are rate-limited (60 per hour); the
+token avoids that. `--latest` would show the previous release instead of the upcoming one.
 
 git-cliff is installed automatically via `mise install`. To pin it to a specific version:
 
