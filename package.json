@@ -1,6 +1,7 @@
 {
   "name": "mediplan",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "lint": "eslint .",
     "test": "playwright test"
