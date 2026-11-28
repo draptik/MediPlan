@@ -13,7 +13,7 @@ in the homeserver-setup repo and run:
 ansible-playbook playbooks/mediplan-setup.yml
 ```
 
-The playbook handles GHCR authentication, pulls the new image, updates the Quadlet files, and restarts the app.
+The playbook pulls the new image (public on GHCR, no login needed), updates the Quadlet files, and restarts the app.
 
 The Quadlet files in `deploy/quadlets/` are a reference copy. Ansible deploys its own templates, so
 the `:latest` tag in `mediplan-app.container` never reaches production.
