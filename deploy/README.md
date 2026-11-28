@@ -87,12 +87,13 @@ systemctl --user start mediplan-app
 If `DATABASE_URL` contains a trailing space after `sslmode=disable`, PostgreSQL rejects the connection.
 Check `~/mediplan/env` for trailing whitespace.
 
-### GHCR requires a classic PAT
+### Pulling the image
 
-Pulling from GHCR requires a GitHub **classic** Personal Access Token with `read:packages` + `repo` scope.
-Fine-grained tokens do not support GHCR. Always use `--authfile`:
+The image on GHCR is public, so pulling it needs no login or token:
 
 ```bash
-podman login --authfile ~/.config/containers/auth.json ghcr.io
-podman pull --authfile ~/.config/containers/auth.json ghcr.io/draptik/mediplan:<version>
+podman pull ghcr.io/draptik/mediplan:<version>
 ```
+
+A stale or expired entry for `ghcr.io` in `~/.config/containers/auth.json` can still make a
+pull fail with an authentication error. Remove it with `podman logout ghcr.io`.
