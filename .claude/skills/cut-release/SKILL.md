@@ -72,7 +72,7 @@ GITHUB_TOKEN=$(gh auth token) git-cliff --unreleased --tag vX.Y.Z --strip header
 GITHUB_TOKEN=$(gh auth token) git-cliff --unreleased --tag vX.Y.Z-rc.N --strip header
 ```
 
-Use the version chosen in step 2 for `vX.Y.Z`. For a final release, `publish.yml` passes the same `--tag-pattern`, so its notes cover everything since the previous *final* release and not just the commits since the last RC. `--unreleased` renders the commits since the last tag under that heading; `--latest` would instead re-render the *previous* release. The token is required because the repo is private: `cliff.toml` fetches PR metadata from the GitHub API, and git-cliff panics with a 404 without it. If a commit doesn't show up under the group you expect, check it matches one of the gitmoji patterns in `cliff.toml`'s `commit_parsers` (`✨ 🐛 🔒 ♻️ ⚡️ ✅ 📝 💄 🔧 👷`) — anything else is silently dropped (`filter_commits = true`).
+Use the version chosen in step 2 for `vX.Y.Z`. For a final release, `publish.yml` passes the same `--tag-pattern`, so its notes cover everything since the previous *final* release and not just the commits since the last RC. `--unreleased` renders the commits since the last tag under that heading; `--latest` would instead re-render the *previous* release. `cliff.toml` fetches PR metadata from the GitHub API; the repo is public, so the token isn't strictly needed, but it avoids the 60-requests-per-hour limit for unauthenticated calls. If a commit doesn't show up under the group you expect, check it matches one of the gitmoji patterns in `cliff.toml`'s `commit_parsers` (`✨ 🐛 🔒 ♻️ ⚡️ ✅ 📝 💄 🔧 👷`) — anything else is silently dropped (`filter_commits = true`).
 
 ## 4. Tag and push
 
@@ -105,4 +105,4 @@ This fires `publish.yml`, which:
 
 ## If the tag push doesn't trigger a run
 
-See `DEVELOPMENT.md`'s "When no workflows run at all" and "If a tag push didn't publish" sections — check GitHub status and Actions minutes first, then either re-run via `workflow_dispatch` (only works if the tagged commit already contains the dispatch trigger) or delete and re-push the tag at a fresh commit. Never force-push over an existing *published* release tag — treat published tags as immutable; if a tag was cut against the wrong commit, cut a new patch/rc tag instead of moving it, unless the user explicitly confirms otherwise.
+See `DEVELOPMENT.md`'s "When no workflows run at all" and "If a tag push didn't publish" sections — check GitHub status first, then either re-run via `workflow_dispatch` (only works if the tagged commit already contains the dispatch trigger) or delete and re-push the tag at a fresh commit. Never force-push over an existing *published* release tag — treat published tags as immutable; if a tag was cut against the wrong commit, cut a new patch/rc tag instead of moving it, unless the user explicitly confirms otherwise.
