@@ -421,13 +421,16 @@ the changelog instead of being dropped.
 A new Postgres major version cannot read a data directory written by the old one, so a
 major upgrade (e.g. 18 → 19) needs a dump and restore.
 
-**Watch out — the upgrade does not fail loudly.** Since Postgres 18 the official image keeps
-its data in a versioned subdirectory: `PGDATA=/var/lib/postgresql/<major>/docker`. The quadlet
-mounts the volume at `/var/lib/postgresql`, so a new major version looks in a different,
-empty subdirectory (e.g. `19/docker`), **initialises a fresh empty cluster without any error**,
-and the app then runs its migrations against it. MediPlan comes up looking like all data is
-gone. The old data is still on the volume (e.g. in `18/docker`), but you must dump it
-*before* switching the image.
+**Watch out — the new image refuses to start next to old data.** Since Postgres 18 the
+official image keeps its data in a versioned subdirectory:
+`PGDATA=/var/lib/postgresql/<major>/docker`. The quadlet mounts the volume at
+`/var/lib/postgresql`, so a new major version looks in its own, empty subdirectory (e.g.
+`19/docker`). Before initialising it, the entrypoint checks for other
+`/var/lib/postgresql/*/docker` directories and, if it finds one (e.g. `18/docker`), exits with
+`Error: in 18+, these Docker images are configured to store database data in a format which
+is compatible with "pg_ctlcluster"`. Dump the data *before* switching the image, then move the
+old directory aside so the new version can initialise — the procedure below does both and
+keeps the old data on the volume as a fallback.
 
 **Important:** the quadlet volume must mount to `/var/lib/postgresql` (not
 `/var/lib/postgresql/data`). Postgres 18+ will not start if the mount point is the `data`
@@ -450,11 +453,20 @@ The examples use 18 → 19; substitute the versions you are upgrading between.
    systemctl --user stop mediplan-app mediplan-db
    ```
 
-   You do not need to remove the volume: the new version uses its own subdirectory and
-   leaves the old one untouched, which keeps it as a fallback until the upgrade is verified
-   (see step 6).
+3. **Move the old data directory aside** so the new image does not refuse to start. Run this
+   with the *old* image (the one still in the quadlet), while `mediplan-db` is stopped:
 
-3. **Update the quadlet image** in `~/.config/containers/systemd/mediplan-db.container`.
+   ```bash
+   podman run --rm -v systemd-mediplan-postgres:/var/lib/postgresql \
+     docker.io/postgres:18-alpine \
+     mv /var/lib/postgresql/18/docker /var/lib/postgresql/18/docker.pre-19
+   ```
+
+   `systemd-mediplan-postgres` is the name Quadlet gives `mediplan-postgres.volume`; check
+   with `podman volume ls` if yours differs. Do not remove the volume: the renamed directory is the fallback until the upgrade is
+   verified (see step 7).
+
+4. **Update the quadlet image** in `~/.config/containers/systemd/mediplan-db.container`.
    The image is pinned by tag *and* digest, so replace the whole `Image=` line with the one
    from `deploy/quadlets/mediplan-db.container` in the release you are deploying — changing
    only the tag would leave the old digest in place and keep running the old version:
@@ -469,7 +481,7 @@ The examples use 18 → 19; substitute the versions you are upgrading between.
    Volume=mediplan-postgres.volume:/var/lib/postgresql
    ```
 
-4. **Start the new Postgres and restore:**
+5. **Start the new Postgres and restore:**
 
    ```bash
    systemctl --user daemon-reload
@@ -479,7 +491,7 @@ The examples use 18 → 19; substitute the versions you are upgrading between.
    podman exec -i mediplan-db pg_restore -U mediplan -d mediplan -F c < /tmp/mediplan-backup.dump
    ```
 
-5. **Start the app:**
+6. **Start the app:**
 
    ```bash
    systemctl --user start mediplan-app
@@ -488,15 +500,17 @@ The examples use 18 → 19; substitute the versions you are upgrading between.
    The `schema_migrations` table is included in the dump, so golang-migrate will not re-run
    migrations. Check in the UI that your data is there.
 
-6. **Remove the old data directory** once you are satisfied with the upgrade:
+7. **Remove the old data directory** once you are satisfied with the upgrade:
 
    ```bash
    podman exec mediplan-db rm -rf /var/lib/postgresql/18
    ```
 
-   To roll back before this step, restore the old `Image=` line, run
-   `systemctl --user daemon-reload`, and restart `mediplan-db` and `mediplan-app` — the old
-   version finds its untouched data directory again. Changes made after the upgrade are lost.
+   To roll back before this step: stop `mediplan-app` and `mediplan-db`, rename
+   `18/docker.pre-19` back to `18/docker` (the `podman run … mv` from step 3 with the two
+   paths swapped), restore the old `Image=` line, run `systemctl --user daemon-reload`, and
+   start `mediplan-db` and `mediplan-app` again. The old version finds its data and ignores
+   the `19/` directory. Changes made after the upgrade are lost.
 
 ## Running checks manually
 

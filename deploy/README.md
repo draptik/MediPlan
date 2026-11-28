@@ -20,12 +20,12 @@ the `:latest` tag in `mediplan-app.container` never reaches production.
 
 ## PostgreSQL Major Version Upgrade
 
-Major PostgreSQL version upgrades (e.g. 17 → 18) require a manual dump/restore cycle — the
+Major PostgreSQL version upgrades (e.g. 18 → 19) require a manual dump/restore cycle — the
 on-disk format is incompatible between major versions. See `DEVELOPMENT.md` for the full procedure.
 
 **Volume mount path:** the Quadlet volume must be mounted at `/var/lib/postgresql` (not
 `/var/lib/postgresql/data`). PostgreSQL 18+ stores data in a versioned subdirectory
-(`/var/lib/postgresql/18/docker`) and refuses to start if a volume is mounted at the old `/data` path.
+(`/var/lib/postgresql/<major>/docker`) and refuses to start if a volume is mounted at the old `/data` path.
 
 ## Database Backups
 
