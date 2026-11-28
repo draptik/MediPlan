@@ -16,6 +16,12 @@ Personal medication reorder reminder app. Tracks remaining supply and sends a da
 
 Go · Chi · HTMX · PostgreSQL · sqlc · golang-migrate · robfig/cron · Gmail SMTP
 
+## AI usage
+
+This project is developed with the help of [Claude Code](https://claude.com/claude-code).
+Its project instructions live in `CLAUDE.md` and `.claude/`. Changes still go through
+the same pull requests, CI checks and review as any other change.
+
 ## Docs
 
 - [Product specification](SPEC.md)
