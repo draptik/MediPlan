@@ -8,6 +8,7 @@
 ![Languages](https://img.shields.io/github/languages/count/draptik/MediPlan)
 [![Last commit](https://img.shields.io/github/last-commit/draptik/MediPlan)](https://github.com/draptik/MediPlan/commits/main)
 [![Renovate](https://img.shields.io/badge/renovate-enabled-brightgreen?logo=renovatebot)](https://github.com/draptik/MediPlan/blob/main/renovate.json)
+[![License: MIT](https://img.shields.io/github/license/draptik/MediPlan)](LICENSE)
 
 Personal medication reorder reminder app. Tracks remaining supply and sends a daily email when it's time to reorder.
 
