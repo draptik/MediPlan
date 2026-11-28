@@ -3,7 +3,7 @@ git-cliff = "2.14.2"
 golangci-lint = "2.15.0"
 hadolint = "2.15.1"
 trivy = "0.76.2"
-zizmor = "1.32.0"
+zizmor = "1.33.1"
 # Mutation testing (https://gremlins.dev).
 "go:github.com/go-gremlins/gremlins/cmd/gremlins" = "0.6.0"
 
