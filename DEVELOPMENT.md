@@ -438,14 +438,24 @@ subdirectory.
 
 ### Procedure
 
-The examples use 18 → 19; substitute the versions you are upgrading between.
+The examples use 18 → 19; substitute the versions you are upgrading between. Run the
+commands on the server as the user that owns the MediPlan quadlets.
+
+If the server is managed by Ansible (homeserver-setup), do steps 1–3 by hand, then use
+the playbook for step 4 and continue with step 5. The playbook starts `mediplan-app` as
+well as `mediplan-db`, so the app runs its migrations against the new, empty database
+before you restore. Step 5 handles that.
 
 1. **Dump from the running old version:**
 
    ```bash
-   podman exec mediplan-db pg_dump -U mediplan -F c mediplan > /tmp/mediplan-backup.dump
-   ls -lh /tmp/mediplan-backup.dump   # verify non-empty
+   podman exec mediplan-db pg_dump -U mediplan -F c mediplan > ~/mediplan/backups/pre-upgrade.dump
+   ls -lh ~/mediplan/backups/pre-upgrade.dump   # verify non-empty
    ```
+
+   Keep the dump out of `/tmp`, which may be cleared on reboot. The daily backup timer
+   deletes `*.dump` files in `~/mediplan/backups` after 7 days, so copy it elsewhere if you
+   want to keep it longer.
 
 2. **Stop services:**
 
@@ -463,8 +473,8 @@ The examples use 18 → 19; substitute the versions you are upgrading between.
    ```
 
    `systemd-mediplan-postgres` is the name Quadlet gives `mediplan-postgres.volume`; check
-   with `podman volume ls` if yours differs. Do not remove the volume: the renamed directory is the fallback until the upgrade is
-   verified (see step 7).
+   with `podman volume ls` if yours differs. Do not remove the volume: the renamed directory
+   is the fallback until the upgrade is verified (see step 7).
 
 4. **Update the quadlet image** in `~/.config/containers/systemd/mediplan-db.container`.
    The image is pinned by tag *and* digest, so replace the whole `Image=` line with the one
@@ -481,15 +491,27 @@ The examples use 18 → 19; substitute the versions you are upgrading between.
    Volume=mediplan-postgres.volume:/var/lib/postgresql
    ```
 
+   **With homeserver-setup:** instead of editing the file, set `mediplan_postgres_version`
+   in `ansible/inventories/homelab/group_vars/mediplan/main.yml` (e.g. `19-alpine`) and run
+   `ansible-playbook playbooks/mediplan-setup.yml`. It deploys the quadlet, reloads systemd
+   and starts `mediplan-db` *and* `mediplan-app`.
+
 5. **Start the new Postgres and restore:**
 
    ```bash
    systemctl --user daemon-reload
    systemctl --user start mediplan-db
+   systemctl --user stop mediplan-app            # in case it was started (e.g. by the playbook)
    sleep 10
    podman exec mediplan-db postgres --version   # confirm the new major version
-   podman exec -i mediplan-db pg_restore -U mediplan -d mediplan -F c < /tmp/mediplan-backup.dump
+   podman exec -i mediplan-db pg_restore -U mediplan -d mediplan -F c \
+     --clean --if-exists --exit-on-error < ~/mediplan/backups/pre-upgrade.dump
    ```
+
+   `--clean --if-exists` drops anything already in the new database before restoring. Without
+   it, the restore fails with "already exists" errors if the app has already run its
+   migrations against the new, empty database. Compare the row counts with the old database,
+   e.g. `podman exec mediplan-db psql -U mediplan -d mediplan -c "select count(*) from medications"`.
 
 6. **Start the app:**
 
@@ -509,8 +531,10 @@ The examples use 18 → 19; substitute the versions you are upgrading between.
    To roll back before this step: stop `mediplan-app` and `mediplan-db`, rename
    `18/docker.pre-19` back to `18/docker` (the `podman run … mv` from step 3 with the two
    paths swapped), restore the old `Image=` line, run `systemctl --user daemon-reload`, and
-   start `mediplan-db` and `mediplan-app` again. The old version finds its data and ignores
-   the `19/` directory. Changes made after the upgrade are lost.
+   start `mediplan-db` and `mediplan-app` again. With homeserver-setup, set
+   `mediplan_postgres_version` back and re-run the playbook instead of editing `Image=`
+   yourself. The old version finds its data and ignores the `19/` directory. Changes made
+   after the upgrade are lost.
 
 ## Running checks manually
 
