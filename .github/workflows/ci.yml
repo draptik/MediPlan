@@ -82,7 +82,7 @@ jobs:
           persist-credentials: false
 
       - name: markdownlint-cli2
-        uses: DavidAnson/markdownlint-cli2-action@v25.0.0
+        uses: DavidAnson/markdownlint-cli2-action@v25.1.0
         with:
           globs: "**/*.md"
 
@@ -97,7 +97,7 @@ jobs:
 
       # Installs the zizmor/hadolint/trivy versions pinned in mise.toml, so CI and
       # the lefthook pre-commit checks always run the same versions.
-      - uses: jdx/mise-action@v5.2.9
+      - uses: jdx/mise-action@v5.3.0
         with:
           install_args: zizmor hadolint trivy
 
