@@ -6,7 +6,7 @@ After=mediplan-db.service
 # Reference copy only. Production is deployed by Ansible from the homeserver-setup
 # repo, which pins the image via `mediplan_version` in
 # ansible/inventories/homelab/group_vars/mediplan/main.yml.
-Image=ghcr.io/draptik/mediplan:latest
+Image=ghcr.io/draptik/mediplan:latest@sha256:4ddda96b88eac0cee4bd56eb15e113af16f7facb2c421d923947bf65d9d35719
 ContainerName=mediplan-app
 Network=mediplan.network
 
