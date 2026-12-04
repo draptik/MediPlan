@@ -32,7 +32,7 @@ jobs:
           cache: true
 
       # Installs the Gremlins version pinned in mise.toml.
-      - uses: jdx/mise-action@v5.3.0
+      - uses: jdx/mise-action@v5.4.0
         with:
           install_args: go:github.com/go-gremlins/gremlins/cmd/gremlins
 
