@@ -270,7 +270,7 @@ ways:
 
 ## CI
 
-The same checks run automatically on GitHub Actions for every pull request targeting `main` and every push to `main`. See `.github/workflows/ci.yml`.
+The same checks run automatically on GitHub Actions for every pull request targeting `main` and every push to `main`. See `.github/workflows/ci.yml`. Go tests run there with `-race -shuffle=on`; a shuffle failure prints its seed, so `go test -shuffle=<seed> ./...` reproduces the order. Every job in every workflow has a `timeout-minutes` limit, so a hung job fails instead of running for GitHub's 6-hour default.
 
 golangci-lint, govulncheck, and Gremlins versions are pinned in `mise.toml`; CI installs them from there through `jdx/mise-action`. The Node.js major version for the Playwright job comes from `.node-version`.
 
@@ -533,7 +533,7 @@ golangci-lint fmt
 # Vet
 go vet ./...
 
-# Test
+# Test (CI adds -race -shuffle=on; -race needs a C compiler)
 go test ./...
 
 # Vulnerability check

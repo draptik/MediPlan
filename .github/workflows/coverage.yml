@@ -23,6 +23,7 @@ jobs:
   coverage:
     name: Update coverage badge
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     permissions:
       contents: write

@@ -28,6 +28,7 @@ jobs:
   quality:
     name: Quality checks
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - uses: actions/checkout@v7.0.1
@@ -43,8 +44,11 @@ jobs:
       - name: go vet
         run: go vet ./...
 
+      # -race reports data races in the code the tests exercise;
+      # -shuffle=on catches tests that depend on running in source order (the
+      # seed is printed, so a failure can be reproduced with -shuffle=<seed>).
       - name: go test
-        run: go test ./...
+        run: go test -race -shuffle=on ./...
 
       # Installs the golangci-lint and govulncheck versions pinned in mise.toml, so
       # CI runs the same versions as a local `mise install` (and the lefthook
@@ -64,6 +68,7 @@ jobs:
   js:
     name: JS lint and browser tests
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - uses: actions/checkout@v7.0.1
@@ -90,6 +95,7 @@ jobs:
   markdown:
     name: Markdown lint
     runs-on: ubuntu-latest
+    timeout-minutes: 5
 
     steps:
       - uses: actions/checkout@v7.0.1
@@ -112,6 +118,7 @@ jobs:
   security-lint:
     name: Workflow and Dockerfile lint
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - uses: actions/checkout@v7.0.1
@@ -138,6 +145,7 @@ jobs:
   actions-lock:
     name: Verify actions lockfile
     runs-on: ubuntu-latest
+    timeout-minutes: 5
 
     steps:
       - uses: actions/checkout@v7.0.1
