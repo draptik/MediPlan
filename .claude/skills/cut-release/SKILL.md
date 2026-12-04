@@ -89,13 +89,22 @@ This fires `publish.yml`, which:
 
 1. Builds and pushes the Docker image to `ghcr.io/draptik/mediplan` (tagged with the exact version, and — for non-RC tags — also `{{major}}.{{minor}}`, `{{major}}`, and `latest`).
 2. Bakes the version into the binary via `-ldflags -X ...internal/version.Version=vX.Y.Z` (shown in the page footer).
-3. Generates release notes with git-cliff and creates the GitHub release (`--prerelease` for RC tags).
+3. Attests signed SLSA build provenance for the pushed image digest (`actions/attest`; the attestation is stored on GitHub, not in GHCR).
+4. Generates release notes with git-cliff and creates the GitHub release (`--prerelease` for RC tags).
 
 ## 5. Verify
 
 - Watch the run: `gh run list --workflow=publish.yml --limit 1` then `gh run watch <id>`.
 - Confirm the GHCR tags landed: `gh api /orgs/draptik/packages/container/mediplan/versions 2>/dev/null || echo "check https://github.com/draptik/MediPlan/pkgs/container/mediplan manually"`.
 - Confirm the GitHub release exists and reads correctly: `gh release view vX.Y.Z`.
+- Confirm the build provenance verifies (proves the image was built by `publish.yml` in this repo):
+
+  ```bash
+  gh attestation verify oci://ghcr.io/draptik/mediplan:X.Y.Z \
+    --repo draptik/MediPlan \
+    --signer-workflow draptik/MediPlan/.github/workflows/publish.yml
+  ```
+
 - Optionally pull and smoke-test the image locally, especially for an RC:
 
   ```bash
