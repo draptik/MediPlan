@@ -90,6 +90,7 @@ After cloning the repo, install project tools and git hooks:
 
 ```bash
 mise install
+npm install      # markdownlint-cli2 and ESLint for the pre-commit hooks
 lefthook install
 ```
 

@@ -14,9 +14,11 @@ on:
 permissions:
   contents: read
 
-# A new push to a PR supersedes the run in progress; runs on main all finish.
+# A new push to a PR supersedes the run in progress. Every commit on main gets its
+# own group (by SHA), so quick successive merges are each checked rather than a
+# pending run being replaced by a newer one.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -45,7 +47,8 @@ jobs:
         run: go test ./...
 
       # Installs the golangci-lint and govulncheck versions pinned in mise.toml, so
-      # CI and the lefthook pre-commit checks always run the same versions.
+      # CI runs the same versions as a local `mise install` (and the lefthook
+      # golangci-lint check).
       - uses: jdx/mise-action@v5.3.0
         with:
           install_args: golangci-lint go:golang.org/x/vuln/cmd/govulncheck

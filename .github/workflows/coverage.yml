@@ -11,6 +11,9 @@ on:
 permissions:
   contents: read
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
 # Only the newest figure matters; a superseded run can be dropped.
 concurrency:
   group: ${{ github.workflow }}
