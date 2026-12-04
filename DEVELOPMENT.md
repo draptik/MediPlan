@@ -322,12 +322,6 @@ The badge is meant to reflect **unit-testable application logic**, so two infras
 
 The DB-backed handlers and the `notify` SMTP/query wrappers are **not** excluded — they are untested-but-valuable and stay visible in the metric as honest debt. When adding a new package that is pure IO/glue or generated, extend the exclusion pattern (`grep -vE '/internal/(db|cron)/'`) in the workflow.
 
-### Node.js version warning
-
-Both workflows set `FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true`. This forces third-party actions that declare `node20` as their runtime (e.g. the Docker actions) to run on Node.js 24 instead. Without it, GitHub runners emit a deprecation warning but the actions still work.
-
-This env var can be removed once the upstream action authors release node24-native versions — no changes to our workflows will be needed at that point.
-
 ### When no workflows run at all
 
 If you push a commit or tag and **no** run appears — and it's across *every* workflow, not just one — the cause is almost always account-level, not a workflow bug. Symptoms seen in practice:
