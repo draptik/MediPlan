@@ -24,14 +24,14 @@ govulncheck ./...
 golangci-lint run
 npm ci && node_modules/.bin/eslint .
 npx playwright install chromium --with-deps && npx playwright test
-markdownlint-cli2 "**/*.md" "!node_modules/**"
+npm run lint:md
 zizmor .github/workflows        # GH_TOKEN=$(gh auth token) for the online audits
 hadolint Dockerfile
 trivy config --exit-code 1 --severity HIGH,CRITICAL .
 ```
 
-The `!node_modules/**` exclusion matters locally: after `npm ci`, the bare glob also
-lints third-party READMEs. CI's markdown job never installs `node_modules`.
+`npm run lint:md` runs the markdownlint-cli2 version pinned in `package.json`, the same
+one CI uses; `.markdownlint-cli2.yaml` excludes `node_modules/**`.
 
 If any of these fail, stop and fix (or ask the user how to proceed) before continuing — do not tag on a red preflight.
 

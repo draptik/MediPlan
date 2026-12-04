@@ -1,8 +1,11 @@
 name: CI
 
+# Branches are checked through their pull request; pushes to main are checked
+# too, because a squash merge of a branch that was behind main produces a commit
+# that never ran CI as a PR.
 on:
   push:
-    branches-ignore:
+    branches:
       - main
   pull_request:
     branches:
@@ -10,6 +13,13 @@ on:
 
 permissions:
   contents: read
+
+# A new push to a PR supersedes the run in progress. Every commit on main gets its
+# own group (by SHA), so quick successive merges are each checked rather than a
+# pending run being replaced by a newer one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -36,15 +46,20 @@ jobs:
       - name: go test
         run: go test ./...
 
+      # Installs the golangci-lint and govulncheck versions pinned in mise.toml, so
+      # CI runs the same versions as a local `mise install` (and the lefthook
+      # golangci-lint check).
+      - uses: jdx/mise-action@v5.4.0
+        with:
+          install_args: golangci-lint go:golang.org/x/vuln/cmd/govulncheck
+
       - name: govulncheck
-        run: |
-          go install golang.org/x/vuln/cmd/govulncheck@latest
-          govulncheck ./...
+        run: govulncheck ./...
 
       - name: golangci-lint
         uses: golangci/golangci-lint-action@v9.3.0
         with:
-          version: v2.15.0
+          install-mode: none
 
   js:
     name: JS lint and browser tests
@@ -57,7 +72,7 @@ jobs:
 
       - uses: actions/setup-node@v7.1.0
         with:
-          node-version: '26'
+          node-version-file: .node-version
           cache: 'npm'
 
       - name: Install dependencies
@@ -81,10 +96,18 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: markdownlint-cli2
-        uses: DavidAnson/markdownlint-cli2-action@v25.1.0
+      - uses: actions/setup-node@v7.1.0
         with:
-          globs: "**/*.md"
+          node-version-file: .node-version
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      # The markdownlint-cli2 version pinned in package.json, the same one the
+      # lefthook pre-commit check runs.
+      - name: markdownlint-cli2
+        run: node_modules/.bin/markdownlint-cli2 "**/*.md"
 
   security-lint:
     name: Workflow and Dockerfile lint
