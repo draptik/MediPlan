@@ -4,12 +4,14 @@
   "license": "MIT",
   "scripts": {
     "lint": "eslint .",
-    "test": "playwright test"
+    "test": "playwright test",
+    "lint:md": "markdownlint-cli2 \"**/*.md\""
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.65.1",
     "eslint": "10.16.0",
-    "globals": "17.14.0"
+    "globals": "17.14.0",
+    "markdownlint-cli2": "0.24.2"
   }
 }

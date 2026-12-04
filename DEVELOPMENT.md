@@ -82,21 +82,7 @@ mise installs the official pre-built binary directly, so the version in `mise.to
 
 ### markdownlint-cli2
 
-Install via your system package manager or npm:
-
-```bash
-# Arch Linux
-sudo pacman -S markdownlint-cli2
-
-# Or via npm
-npm install -g markdownlint-cli2
-```
-
-Verify:
-
-```bash
-markdownlint-cli2 --version
-```
+markdownlint-cli2 is pinned in `package.json` (like ESLint) and installed by `npm install`; the pre-commit hook and CI both run `node_modules/.bin/markdownlint-cli2`. No global install is needed.
 
 ## Git hooks
 
@@ -556,7 +542,7 @@ govulncheck ./...
 golangci-lint run
 
 # Markdown lint
-markdownlint-cli2 "**/*.md" "!node_modules/**"
+npm run lint:md
 
 # Workflow / Dockerfile security lint
 zizmor .github/workflows        # set GH_TOKEN for the online audits
