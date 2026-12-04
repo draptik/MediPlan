@@ -108,6 +108,23 @@ It also sets up a `commit-msg` hook (`scripts/commit-msg-lint.sh`) that rejects 
 message not matching MediPlan's gitmoji + conventional commit format, or one carrying a
 `Co-Authored-By: Claude` trailer — see the `git-workflow` skill for the full convention.
 
+## Shipping a branch
+
+`scripts/ship-pr.sh` pushes the current branch, opens the PR, waits for CI and
+squash-merges once every check is green, then switches back to `main` and deletes
+the branch. Stage your files and run it with the commit/PR title:
+
+```bash
+git add <files>
+scripts/ship-pr.sh "🐛 fix: keep refill date when editing a medication"
+```
+
+It commits, opens `$EDITOR` for the PR summary (a `## Summary` section only; checked
+by `scripts/check-pr-body.sh`) and asks before committing and before merging. It
+never uses `--admin`, so the `protect-main` ruleset still blocks a merge on red CI.
+Re-running resumes from the next step. In Claude Code, the `ship-pr` skill
+(`/ship-pr`) runs the same script non-interactively on an already-committed branch.
+
 ## Gmail SMTP setup
 
 MediPlan sends reminder emails via Gmail SMTP using an App Password.
