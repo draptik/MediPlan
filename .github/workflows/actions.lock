@@ -13,7 +13,6 @@ workflows:
     '.github/workflows/coverage.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-go@v7.1.0'
-        - 'stefanzweifel/git-auto-commit-action@v7.2.1'
     '.github/workflows/image-scan.yml':
         - 'actions/checkout@v7.0.1'
         - 'jdx/mise-action@v5.4.0'
@@ -21,6 +20,7 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-go@v7.1.0'
         - 'actions/upload-artifact@v7.0.2'
+        - 'jdx/mise-action@v5.3.0'
     '.github/workflows/publish.yml':
         - 'actions/checkout@v7.0.1'
         - 'docker/build-push-action@v7.4.0'
@@ -90,8 +90,3 @@ dependencies:
         commit: 'sha1-a9a95522b26fe6403f7bb24031f21fb573d0f5ff'
         owner_id: 24392180
         repo_id: 377964066
-    'stefanzweifel/git-auto-commit-action@v7.2.1':
-        ref: 'v7.2.1'
-        commit: 'sha1-d0b01107b5db882071f96de5dd4b54961ea93f4c'
-        owner_id: 1080923
-        repo_id: 191163758

@@ -1,7 +1,7 @@
 # MediPlan
 
 [![CI](https://github.com/draptik/MediPlan/actions/workflows/ci.yml/badge.svg)](https://github.com/draptik/MediPlan/actions/workflows/ci.yml)
-![Coverage](https://img.shields.io/badge/Coverage-64.5%25-yellow)
+![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdraptik%2FMediPlan%2Fbadges%2Fcoverage.json)
 [![Release](https://img.shields.io/github/v/release/draptik/MediPlan?sort=semver)](https://github.com/draptik/MediPlan/releases/latest)
 [![Go version](https://img.shields.io/github/go-mod/go-version/draptik/MediPlan)](https://github.com/draptik/MediPlan/blob/main/go.mod)
 ![Top language](https://img.shields.io/github/languages/top/draptik/MediPlan)

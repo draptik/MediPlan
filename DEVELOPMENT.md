@@ -20,7 +20,7 @@ go version
 
 ### mise
 
-Install [mise](https://mise.jdx.dev) to manage project-local tools (golangci-lint, git-cliff):
+Install [mise](https://mise.jdx.dev) to manage project-local tools (golangci-lint, govulncheck, git-cliff, …):
 
 ```bash
 # Arch Linux
@@ -49,11 +49,10 @@ Tool versions are pinned in `mise.toml` to match CI exactly. **Do not install go
 
 ### Go tools
 
-Install lefthook (git hook manager), govulncheck (vulnerability scanner), golang-migrate (database migrations), and sqlc (SQL code generation):
+Install lefthook (git hook manager), golang-migrate (database migrations), and sqlc (SQL code generation):
 
 ```bash
 go install github.com/evilmartians/lefthook@latest
-go install golang.org/x/vuln/cmd/govulncheck@latest
 go install -tags 'postgres' github.com/golang-migrate/migrate/v4/cmd/migrate@latest
 go install github.com/sqlc-dev/sqlc/cmd/sqlc@latest
 ```
@@ -69,7 +68,6 @@ Verify:
 
 ```bash
 lefthook version
-govulncheck -version
 migrate --version
 sqlc version
 ```
@@ -285,7 +283,9 @@ ways:
 
 ## CI
 
-The same checks run automatically on GitHub Actions for every push and pull request targeting `main`. See `.github/workflows/ci.yml`.
+The same checks run automatically on GitHub Actions for every pull request targeting `main` and every push to `main`. See `.github/workflows/ci.yml`.
+
+golangci-lint, govulncheck, and Gremlins versions are pinned in `mise.toml`; CI installs them from there through `jdx/mise-action`. The Node.js major version for the Playwright job comes from `.node-version`.
 
 ### Workflow and image security
 
@@ -309,9 +309,7 @@ from there through `jdx/mise-action`.
 
 ### Coverage badge
 
-`.github/workflows/coverage.yml` runs on pushes to `main`, recomputes test coverage, and commits the updated badge into `README.md`.
-
-The workflow uses `paths-ignore: README.md` so its own badge commit doesn't retrigger it. Do **not** add `[skip ci]` to the badge commit message: GitHub evaluates that marker against the head commit of a push, so a release tag landing on the badge commit would also skip `publish.yml`. `paths-ignore` breaks the self-loop without that side effect.
+`.github/workflows/coverage.yml` runs on pushes to `main`, recomputes test coverage, and force-pushes a [shields.io endpoint](https://shields.io/badges/endpoint-badge) JSON (`coverage.json`) to the orphan `badges` branch. The README badge reads that file, so nothing is committed to `main` and `main` can require status checks. The `badges` branch only ever holds that one commit; don't base anything on it.
 
 The badge is meant to reflect **unit-testable application logic**, so two infrastructure packages are filtered out of the coverage profile before the total is computed:
 
