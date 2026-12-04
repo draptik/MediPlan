@@ -16,7 +16,10 @@ RUN CGO_ENABLED=0 GOOS=linux go build \
 # Run stage
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
 
-RUN apk --no-cache add ca-certificates tzdata \
+# apk upgrade pulls Alpine security fixes released after the pinned base image
+# (publish.yml's Trivy scan blocks a release on fixable HIGH/CRITICAL CVEs).
+RUN apk --no-cache upgrade \
+    && apk --no-cache add ca-certificates tzdata \
     && addgroup -S -g 10001 mediplan \
     && adduser -S -u 10001 -G mediplan -H mediplan
 
