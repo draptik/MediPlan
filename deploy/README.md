@@ -97,3 +97,20 @@ podman pull ghcr.io/draptik/mediplan:<version>
 
 A stale or expired entry for `ghcr.io` in `~/.config/containers/auth.json` can still make a
 pull fail with an authentication error. Remove it with `podman logout ghcr.io`.
+
+### Verifying where an image came from
+
+Every image `publish.yml` pushes carries signed SLSA build provenance, stored on GitHub.
+Before deploying a new version, you can check that it was built from this repo by
+`publish.yml`. It needs the GitHub CLI logged in to github.com, but no `podman login ghcr.io`:
+`gh` looks up the image digest anonymously, so the shared `auth.json` is left alone.
+
+```bash
+gh attestation verify oci://ghcr.io/draptik/mediplan:X.Y.Z \
+  --repo draptik/MediPlan \
+  --signer-workflow draptik/MediPlan/.github/workflows/publish.yml
+```
+
+It prints the source commit and workflow run, and exits non-zero if no matching
+attestation exists. Images published before provenance was added (up to and including
+the one pinned at `sha256:4ddda96…`) have none and fail with `HTTP 404`.
