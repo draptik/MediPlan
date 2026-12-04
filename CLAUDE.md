@@ -12,7 +12,9 @@ process.
 - All merges to `main` go through a squash-merged PR (`gh pr merge <n> --squash
   --delete-branch`) — never a regular merge commit, and never merged locally.
 - Claude must not merge a PR on its own initiative — only when the user explicitly
-  asks for that PR to be merged in the current conversation.
+  asks for that PR to be merged in the current conversation. Asking to ship a
+  branch (or typing `/ship-pr`) counts: the `ship-pr` skill pushes, opens the PR
+  and merges once CI is green.
 
 These are enforced by a `PreToolUse` hook (`.claude/hooks/git-workflow-enforce.sh`) and a
 `commit-msg` lefthook check, not just convention.

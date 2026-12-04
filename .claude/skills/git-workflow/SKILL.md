@@ -18,8 +18,9 @@ Always branch from `main` before starting any work:
 git checkout main && git pull
 ```
 
-Branch naming: `feat/`, `fix/`, `chore/`, `docs/` prefix + short description, e.g.
-`feat/medication-dashboard`.
+Branch naming: `feat/`, `fix/`, `chore/`, `docs/` or `ci/` prefix + short description,
+e.g. `feat/medication-dashboard`. (`scripts/ship-pr.sh` also accepts Renovate's
+`renovate/` branches, so a failing Renovate PR can be fixed in place.)
 
 - Feature work requires a corresponding issue before starting development
   (`gh issue create` if one doesn't exist yet) — reference its number in the PR later.
@@ -56,11 +57,19 @@ default harness attribution behavior for this repo. `git-workflow-enforce.sh` bl
 whose message contains one, and the `commit-msg` lefthook rejects it too (as a net for
 commits made outside Claude's Bash tool).
 
-## 3. Open a PR
+## 3. Ship: open the PR, wait for CI, merge
 
-```bash
-gh pr create --title "<gitmoji + conventional title>" --body "..."
-```
+Use the `ship-pr` skill (`/ship-pr`) once the work is committed (with the user's
+approval of the message). It pushes the branch, opens the PR, waits for CI and
+squash-merges once every check is green, then cleans up — all through
+`scripts/ship-pr.sh`. Because it merges, invoke it only when the user explicitly
+asks in the current conversation to ship or merge the branch; otherwise stop
+after committing and say the branch is ready for `/ship-pr`. Don't open PRs with
+`gh pr create` yourself.
+
+Without Claude, the same script runs interactively: stage files with `git add`,
+then `scripts/ship-pr.sh "<gitmoji + conventional title>"` commits, opens
+`$EDITOR` for the PR summary and asks before committing and before merging.
 
 - PR title follows the same gitmoji + conventional commit format as commits.
 - Reference the issue number in the PR description.
@@ -68,12 +77,13 @@ gh pr create --title "<gitmoji + conventional title>" --body "..."
   descriptions.
 - Do not add a "Test plan" section (or other generic PR-template boilerplate) unless
   the user asks for one — a MediPlan PR description is a summary, not a template.
-- PRs require human approval before merging.
+- PRs require human approval before merging — the user asking to ship the branch
+  (or typing `/ship-pr`) is that approval.
 
-## 4. Merge
+## 4. Merge by hand
 
-Only when the user explicitly asks for that specific PR to be merged in the current
-conversation:
+`ship-pr` merges for you. To merge a PR some other way — only when the user
+explicitly asks for that specific PR to be merged in the current conversation:
 
 ```bash
 gh pr merge <n> --squash --delete-branch
