@@ -4,7 +4,7 @@
 
 ### Go
 
-Install Go 1.26 or later. On Arch Linux:
+Install Go 1.27.4 or later (the version in `go.mod`). On Arch Linux:
 
 ```bash
 sudo pacman -S go

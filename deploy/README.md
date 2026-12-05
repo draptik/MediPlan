@@ -13,7 +13,13 @@ in the homeserver-setup repo and run:
 ansible-playbook playbooks/mediplan-setup.yml
 ```
 
-The playbook pulls the new image (public on GHCR, no login needed), updates the Quadlet files, and restarts the app.
+The playbook first checks where the image came from (see
+[Verifying where an image came from](#verifying-where-an-image-came-from)) and stops if the check
+fails. It then pins the verified digest in the Quadlet (`Image=ghcr.io/draptik/mediplan@sha256:…`),
+pulls the image by that digest (public on GHCR, no login needed), and restarts the app.
+
+The check runs on the Ansible control node, so the GitHub CLI there must be logged in to
+github.com (`gh auth login`).
 
 The Quadlet files in `deploy/quadlets/` are a reference copy. Ansible deploys its own templates, so
 the `:latest` tag in `mediplan-app.container` never reaches production.
@@ -101,14 +107,23 @@ pull fail with an authentication error. Remove it with `podman logout ghcr.io`.
 ### Verifying where an image came from
 
 Every image `publish.yml` pushes carries signed SLSA build provenance, stored on GitHub.
-Before deploying a new version, you can check that it was built from this repo by
-`publish.yml`. It needs the GitHub CLI logged in to github.com, but no `podman login ghcr.io`:
-`gh` looks up the image digest anonymously, so the shared `auth.json` is left alone.
+The deploy playbook checks it automatically on every run: the image must have been built
+by `publish.yml` in this repo from the tag `v<mediplan_version>`, or the play stops.
+It needs the GitHub CLI logged in to github.com on the control node, but no
+`podman login ghcr.io`: `gh` looks up the image digest anonymously, so the shared
+`auth.json` is left alone.
+
+The deploy role (`roles/mediplan/tasks/main.yml` in homeserver-setup) hard-codes the
+workflow file name `publish.yml` and the `v<version>` tag format. Renaming the workflow or
+changing the tag format breaks deploys until the role is updated to match.
+
+To run the same check by hand:
 
 ```bash
 gh attestation verify oci://ghcr.io/draptik/mediplan:X.Y.Z \
   --repo draptik/MediPlan \
-  --signer-workflow draptik/MediPlan/.github/workflows/publish.yml
+  --signer-workflow draptik/MediPlan/.github/workflows/publish.yml \
+  --source-ref refs/tags/vX.Y.Z
 ```
 
 It prints the source commit and workflow run, and exits non-zero if no matching
