@@ -2,7 +2,7 @@
 git-cliff = "2.14.2"
 golangci-lint = "2.15.0"
 hadolint = "2.15.1"
-trivy = "0.76.2"
+trivy = "0.77.0"
 zizmor = "1.33.1"
 # Vulnerability scanner for Go dependencies (run in CI).
 "go:golang.org/x/vuln/cmd/govulncheck" = "1.10.0"
