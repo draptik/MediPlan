@@ -50,7 +50,7 @@ jobs:
       # Installs the golangci-lint and govulncheck versions pinned in mise.toml, so
       # CI runs the same versions as a local `mise install` (and the lefthook
       # golangci-lint check).
-      - uses: jdx/mise-action@v5.4.0
+      - uses: jdx/mise-action@v5.5.0
         with:
           install_args: golangci-lint go:golang.org/x/vuln/cmd/govulncheck
 
@@ -72,7 +72,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version-file: .node-version
           cache: 'npm'
@@ -99,7 +99,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version-file: .node-version
           cache: 'npm'
@@ -124,7 +124,7 @@ jobs:
 
       # Installs the zizmor/hadolint/trivy versions pinned in mise.toml, so CI and
       # the lefthook pre-commit checks always run the same versions.
-      - uses: jdx/mise-action@v5.4.0
+      - uses: jdx/mise-action@v5.5.0
         with:
           install_args: zizmor hadolint trivy
 
