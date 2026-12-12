@@ -7,7 +7,7 @@ zizmor = "1.33.1"
 # Vulnerability scanner for Go dependencies (run in CI).
 "go:golang.org/x/vuln/cmd/govulncheck" = "1.10.0"
 # Mutation testing (https://gremlins.dev).
-"go:github.com/go-gremlins/gremlins/cmd/gremlins" = "0.7.0"
+"go:github.com/go-gremlins/gremlins/cmd/gremlins" = "0.8.0"
 
 # Mutation testing over the internal packages. The path argument is a directory
 # (Gremlins scans it as ./internal/...); packages without covering tests (db,
