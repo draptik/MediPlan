@@ -3,6 +3,7 @@ package middleware
 import (
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"testing"
 	"time"
 )
@@ -236,4 +237,49 @@ func okHandler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	})
+}
+
+func signedSession(secret string, expiresAt int64) string {
+	payload := sessionValue + "|" + strconv.FormatInt(expiresAt, 10)
+
+	return payload + "." + signValue(secret, payload)
+}
+
+// A session is still valid during its expiry second and invalid right after.
+func TestValidSession_ExpiryBoundary(t *testing.T) {
+	expiresAt := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	cookie := signedSession(testSecret, expiresAt.Unix())
+
+	if !validSession(cookie, testSecret, expiresAt) {
+		t.Error("session should be valid at exactly its expiry time")
+	}
+
+	if validSession(cookie, testSecret, expiresAt.Add(time.Second)) {
+		t.Error("session should be invalid one second after its expiry time")
+	}
+}
+
+func TestCutLast(t *testing.T) {
+	tests := []struct {
+		name       string
+		in         string
+		wantBefore string
+		wantAfter  string
+		wantFound  bool
+	}{
+		{"cuts at last separator", "a.b.c", "a.b", "c", true},
+		{"no separator", "abc", "abc", "", false},
+		{"separator at start", ".abc", "", "abc", true},
+		{"separator at end", "abc.", "abc", "", true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			before, after, found := cutLast(tt.in, ".")
+			if before != tt.wantBefore || after != tt.wantAfter || found != tt.wantFound {
+				t.Errorf("cutLast(%q) = (%q, %q, %v), want (%q, %q, %v)",
+					tt.in, before, after, found, tt.wantBefore, tt.wantAfter, tt.wantFound)
+			}
+		})
+	}
 }
