@@ -265,10 +265,10 @@ Notes:
   baseline test run, so a *cached* (sub-second) baseline makes mutants spuriously
   time out. Clearing the cache gives a realistic baseline and stable results.
   `unleash.timeout-coefficient` in `.gremlins.yaml` adds further head-room.
-- Tuning lives in `.gremlins.yaml`. `unleash.threshold.efficacy` is set to `90`, so a
-  run (local or CI) exits non-zero if efficacy drops below that; it's set
-  conservatively below the observed ~96% to avoid false alarms from run-to-run
-  variance. `unleash.threshold.mutant-coverage` stays `0` because parts of `internal/`
+- Tuning lives in `.gremlins.yaml`. `unleash.threshold.efficacy` is set to `95`, so a
+  run (local or CI) exits non-zero if efficacy drops below that. All mutants are
+  currently killed (100%); the gap leaves room for run-to-run variance.
+  `unleash.threshold.mutant-coverage` stays `0` because parts of `internal/`
   have no unit tests by design.
 - Mutation testing recompiles per mutant, so it is **not** part of the regular
   CI gate — it runs on demand and weekly via `.github/workflows/mutation.yml`.
