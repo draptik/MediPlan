@@ -6,20 +6,23 @@
 #  ./internal/... — packages without covering tests are reported as
 #  "not covered" and skipped.)
 
-# Quality gates. Gremlins exits non-zero if a threshold is not met, which turns
-# the scheduled CI job red (and GitHub emails on scheduled-workflow failures).
-#
-# efficacy = killed / (killed + lived). Set conservatively below the observed
-# ~96% so normal run-to-run variance doesn't cause false alarms; raise it after
-# a test-hardening pass on the surviving/timed-out mutants.
-#
-# mutant-coverage stays 0: large parts of internal/ have no unit tests by design
-# (db, cron), so a meaningful coverage gate isn't possible yet.
-threshold:
-  efficacy: 90
-  mutant-coverage: 0
+# Since Gremlins 0.8.0 the unleash settings must be nested under `unleash:`;
+# top-level keys are rejected as unknown and the run aborts.
+unleash:
+  # Quality gates. Gremlins exits non-zero if a threshold is not met, which turns
+  # the scheduled CI job red (and GitHub emails on scheduled-workflow failures).
+  #
+  # efficacy = killed / (killed + lived). Set conservatively below the observed
+  # ~96% so normal run-to-run variance doesn't cause false alarms; raise it after
+  # a test-hardening pass on the surviving/timed-out mutants.
+  #
+  # mutant-coverage stays 0: large parts of internal/ have no unit tests by design
+  # (db, cron), so a meaningful coverage gate isn't possible yet.
+  threshold:
+    efficacy: 90
+    mutant-coverage: 0
 
-# Per-mutant test timeout = (baseline test time) x coefficient. Our suites are
-# fast (and faster still with a warm test cache), so a small coefficient makes
-# mutants spuriously time out; keep this generous.
-timeout-coefficient: 10
+  # Per-mutant test timeout = (baseline test time) x coefficient. Our suites are
+  # fast (and faster still with a warm test cache), so a small coefficient makes
+  # mutants spuriously time out; keep this generous.
+  timeout-coefficient: 10

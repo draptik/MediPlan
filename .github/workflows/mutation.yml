@@ -99,8 +99,15 @@ jobs:
         # failure email) when Gremlins reported a threshold miss.
         env:
           RC: ${{ steps.run.outputs.rc }}
+        # Without a results file Gremlins never got to mutating (e.g. a config
+        # error), so don't report that as a threshold miss.
         run: |
-          if [ "$RC" != "0" ]; then
-            echo "::error::Gremlins exited $RC — efficacy threshold not met (see job summary)."
-            exit 1
+          if [ "$RC" = "0" ]; then
+            exit 0
           fi
+          if [ ! -f gremlins.json ]; then
+            echo "::error::Gremlins exited $RC before producing results — see the 'Run mutation testing' step log (config or setup error, not a threshold miss)."
+          else
+            echo "::error::Gremlins exited $RC — efficacy threshold not met (see job summary)."
+          fi
+          exit 1

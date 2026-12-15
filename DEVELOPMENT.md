@@ -251,7 +251,7 @@ mise run mutation       # installs the pinned Gremlins and runs it
 Or directly:
 
 ```bash
-go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0
+go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.8.0
 go clean -testcache && gremlins unleash internal
 ```
 
@@ -264,11 +264,11 @@ Notes:
 - `go clean -testcache` matters: Gremlins derives each mutant's timeout from the
   baseline test run, so a *cached* (sub-second) baseline makes mutants spuriously
   time out. Clearing the cache gives a realistic baseline and stable results.
-  `timeout-coefficient` in `.gremlins.yaml` adds further head-room.
-- Tuning lives in `.gremlins.yaml`. `threshold.efficacy` is set to `90`, so a
+  `unleash.timeout-coefficient` in `.gremlins.yaml` adds further head-room.
+- Tuning lives in `.gremlins.yaml`. `unleash.threshold.efficacy` is set to `90`, so a
   run (local or CI) exits non-zero if efficacy drops below that; it's set
   conservatively below the observed ~96% to avoid false alarms from run-to-run
-  variance. `threshold.mutant-coverage` stays `0` because parts of `internal/`
+  variance. `unleash.threshold.mutant-coverage` stays `0` because parts of `internal/`
   have no unit tests by design.
 - Mutation testing recompiles per mutant, so it is **not** part of the regular
   CI gate — it runs on demand and weekly via `.github/workflows/mutation.yml`.
