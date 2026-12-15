@@ -75,6 +75,16 @@ func TestUnitsRemaining(t *testing.T) {
 	}
 }
 
+// A last_updated ahead of now (clock skew between database and app) must not
+// project more units than were recorded.
+func TestUnitsRemaining_LastUpdatedInFutureKeepsRecordedSupply(t *testing.T) {
+	m := medication(30, 30, 1, 7, baseTime.AddDate(0, 0, 2))
+
+	if got := UnitsRemaining(m, baseTime); got != 30 {
+		t.Errorf("UnitsRemaining = %d, want 30", got)
+	}
+}
+
 func TestUnitsRemaining_InvalidSupply(t *testing.T) {
 	m := db.Medication{
 		CurrentSupply: pgtype.Numeric{Valid: false},

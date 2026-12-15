@@ -26,9 +26,12 @@ func UnitsRemaining(m db.Medication, now time.Time) int {
 		return 0
 	}
 
-	nowDate := now.UTC().Truncate(24 * time.Hour)
+	// Count whole calendar days (UTC): measuring from the start of the
+	// last_updated day means an update at 23:00 counts as a full day consumed by
+	// 00:00. The clamp keeps a last_updated ahead of now (clock skew between
+	// database and app) from adding supply.
 	lastDate := m.LastUpdated.Time.UTC().Truncate(24 * time.Hour)
-	elapsedDays := int(nowDate.Sub(lastDate).Hours() / 24)
+	elapsedDays := max(int(now.Sub(lastDate).Hours()/24), 0)
 
 	return max(supply-elapsedDays*dose, 0)
 }

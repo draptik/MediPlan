@@ -75,6 +75,7 @@ func TestSlug(t *testing.T) {
 		{"digits are kept", "b12", "b12"},
 		{"punctuation becomes dashes", "Vitamin-D3 (1000IE)", "vitamin-d3--1000ie-"},
 		{"non-ascii letters become dashes", "Mövenpick", "m-venpick"},
+		{"range boundaries a, z, 0 and 9 are kept", "az09", "az09"},
 	}
 
 	for _, tt := range tests {
