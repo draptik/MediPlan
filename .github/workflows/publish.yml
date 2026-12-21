@@ -91,7 +91,7 @@ jobs:
             VERSION=${{ steps.meta.outputs.version }}
           provenance: false
 
-      - uses: jdx/mise-action@v5.6.1
+      - uses: jdx/mise-action@v5.6.2
         with:
           install_args: trivy
           # No cache in the release workflow (cache-poisoning hardening).
