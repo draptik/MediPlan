@@ -58,7 +58,7 @@ jobs:
         run: govulncheck ./...
 
       - name: golangci-lint
-        uses: golangci/golangci-lint-action@v9.3.0
+        uses: golangci/golangci-lint-action@v10.0.0
         with:
           install-mode: none
 
