@@ -12,7 +12,7 @@
     "@playwright/test": "1.66.1",
     "eslint": "10.17.0",
     "globals": "17.15.0",
-    "markdownlint-cli2": "0.24.2"
+    "markdownlint-cli2": "0.25.0"
   },
   "overrides": {
     "micromark-extension-math": {
