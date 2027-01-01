@@ -1,28 +1,48 @@
-# Deployment — Rootless Podman Quadlets
+# Deployment
 
-MediPlan runs as a rootless Podman service managed by systemd via [Quadlets](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html).
+MediPlan is two containers: the app and a PostgreSQL database. This folder holds an example
+setup as rootless Podman services managed by systemd via
+[Quadlets](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html).
 
-Deployment is managed by Ansible from the [homeserver-setup](https://github.com/draptik/homeserver-setup) repo.
+## How production runs
 
-## Deploying / Updating
+Production doesn't use the files in this folder. It runs on a NixOS home server, where both
+containers and the backup are part of the system configuration in a private repo.
 
-To deploy a new version, bump `mediplan_version` in `ansible/inventories/homelab/group_vars/mediplan/main.yml`
-in the homeserver-setup repo and run:
+To deploy a new version, run these in that repo:
 
 ```bash
-ansible-playbook playbooks/mediplan-setup.yml
+./update-app.sh mediplan X.Y.Z   # a release candidate such as X.Y.Z-rc.N works too
+./deploy.sh switch               # or "test" to try it without making it permanent
 ```
 
-The playbook first checks where the image came from (see
+`update-app.sh` first checks where the image came from (see
 [Verifying where an image came from](#verifying-where-an-image-came-from)) and stops if the check
-fails. It then pins the verified digest in the Quadlet (`Image=ghcr.io/draptik/mediplan@sha256:…`),
-pulls the image by that digest (public on GHCR, no login needed), and restarts the app.
+fails. It then pins the verified digest in the configuration. The check needs the GitHub CLI
+logged in to github.com (`gh auth login`).
 
-The check runs on the Ansible control node, so the GitHub CLI there must be logged in to
-github.com (`gh auth login`).
+## Running it with Quadlets
 
-The Quadlet files in `deploy/quadlets/` are a reference copy. Ansible deploys its own templates, so
-the `:latest` tag in `mediplan-app.container` never reaches production.
+1. Copy the files from `deploy/quadlets/` to `~/.config/containers/systemd/`. Pin the app image
+   to the release you want instead of `:latest`.
+2. Create `~/mediplan/env` from [`.env.example`](../.env.example) and make it readable only for
+   you (`chmod 600`). In `DATABASE_URL`, the host is `mediplan-db`, the name of the database
+   container. Replace the example values, above all `ADMIN_PASS` and `SESSION_SECRET`. To change
+   the database password, set it in `DATABASE_URL` and in `mediplan-db.container`.
+3. Let the services run without an open session, then start them:
+
+   ```bash
+   loginctl enable-linger
+   systemctl --user daemon-reload
+   systemctl --user start mediplan-db mediplan-app
+   ```
+
+The app listens on port 8080 over plain HTTP. For HTTPS, put a reverse proxy in front of it and
+set `APP_URL` to the public address. The optional OIDC login uses that address too, see
+[OIDC login](../DEVELOPMENT.md#oidc-login-optional).
+
+To update, change the `Image=` line, then run `systemctl --user daemon-reload` and
+`systemctl --user restart mediplan-app`. Migrations run when the app starts.
 
 ## PostgreSQL Major Version Upgrade
 
@@ -35,8 +55,16 @@ on-disk format is incompatible between major versions. See `DEVELOPMENT.md` for 
 
 ## Database Backups
 
-Daily `pg_dump` backups are written to `~/mediplan/backups/` by a systemd timer (also deployed by Ansible).
-Dumps are rotated after 7 days. A restic job ships them off-VM to the NAS.
+The timer in `deploy/systemd/` writes a daily `pg_dump` to `~/mediplan/backups/` and deletes dumps
+after 7 days. Copy both files to `~/.config/systemd/user/`, then:
+
+```bash
+systemctl --user daemon-reload
+systemctl --user enable --now mediplan-backup.timer
+```
+
+The dumps stay on the same machine, so copy them elsewhere as well, e.g. with restic. Production
+has its own backup job, which saves a dump together with the database files.
 
 ### Restore
 
@@ -72,7 +100,7 @@ podman ps
 
 ### Firewall blocks port 8080
 
-CentOS Stream 10 runs `firewalld` with a restrictive default policy:
+Distributions with `firewalld`, such as CentOS Stream, block the port by default:
 
 ```bash
 sudo firewall-cmd --permanent --add-port=8080/tcp
@@ -107,17 +135,14 @@ pull fail with an authentication error. Remove it with `podman logout ghcr.io`.
 ### Verifying where an image came from
 
 Every image `publish.yml` pushes carries signed SLSA build provenance, stored on GitHub.
-The deploy playbook checks it automatically on every run: the image must have been built
-by `publish.yml` in this repo from the tag `v<mediplan_version>`, or the play stops.
-It needs the GitHub CLI logged in to github.com on the control node, but no
-`podman login ghcr.io`: `gh` looks up the image digest anonymously, so the shared
-`auth.json` is left alone.
+Production's `update-app.sh` checks it for every new version: the image must have been built by
+`publish.yml` in this repo from the tag `v<version>`, or the script stops.
 
-The deploy role (`roles/mediplan/tasks/main.yml` in homeserver-setup) hard-codes the
-workflow file name `publish.yml` and the `v<version>` tag format. Renaming the workflow or
-changing the tag format breaks deploys until the role is updated to match.
+That script hard-codes the workflow file name `publish.yml` and the tag formats `vX.Y.Z` and
+`vX.Y.Z-rc.N`. Renaming the workflow or changing the tag format breaks deploys until the script
+is updated to match.
 
-To run the same check by hand:
+To run the same check by hand, with the GitHub CLI logged in to github.com:
 
 ```bash
 gh attestation verify oci://ghcr.io/draptik/mediplan:X.Y.Z \
