@@ -12,7 +12,7 @@ const testSecret = "test-secret"
 
 func TestSetSession_SetsCookie(t *testing.T) {
 	w := httptest.NewRecorder()
-	SetSession(w, testSecret, SessionTTL, false)
+	SetSession(w, testSecret, SessionOptions{TTL: SessionTTL})
 
 	cookies := w.Result().Cookies()
 	if len(cookies) == 0 {
@@ -38,7 +38,7 @@ func TestSetSession_SetsCookie(t *testing.T) {
 // Strict cookies are never sent for, silently logging the user out.
 func TestSetSession_SameSiteIsLax(t *testing.T) {
 	w := httptest.NewRecorder()
-	SetSession(w, testSecret, SessionTTL, false)
+	SetSession(w, testSecret, SessionOptions{TTL: SessionTTL})
 
 	cookie := w.Result().Cookies()[0]
 	if cookie.SameSite != http.SameSiteLaxMode {
@@ -48,7 +48,7 @@ func TestSetSession_SameSiteIsLax(t *testing.T) {
 
 func TestSetSession_NonPersistentHasNoMaxAge(t *testing.T) {
 	w := httptest.NewRecorder()
-	SetSession(w, testSecret, SessionTTL, false)
+	SetSession(w, testSecret, SessionOptions{TTL: SessionTTL})
 
 	cookie := w.Result().Cookies()[0]
 	if cookie.MaxAge != 0 {
@@ -58,11 +58,22 @@ func TestSetSession_NonPersistentHasNoMaxAge(t *testing.T) {
 
 func TestSetSession_PersistentSetsMaxAge(t *testing.T) {
 	w := httptest.NewRecorder()
-	SetSession(w, testSecret, 30*24*time.Hour, true)
+	SetSession(w, testSecret, SessionOptions{TTL: 30 * 24 * time.Hour, Persistent: true})
 
 	cookie := w.Result().Cookies()[0]
 	if cookie.MaxAge <= 0 {
 		t.Errorf("MaxAge = %d, want > 0 for a persistent session", cookie.MaxAge)
+	}
+}
+
+func TestSetSession_SecureFollowsOption(t *testing.T) {
+	for _, secure := range []bool{true, false} {
+		w := httptest.NewRecorder()
+		SetSession(w, testSecret, SessionOptions{TTL: SessionTTL, Secure: secure})
+
+		if got := w.Result().Cookies()[0].Secure; got != secure {
+			t.Errorf("Secure = %v, want %v", got, secure)
+		}
 	}
 }
 
@@ -102,7 +113,7 @@ func TestRequireAuth_PassesWithValidCookie(t *testing.T) {
 
 	r := httptest.NewRequest(http.MethodGet, "/", nil)
 	w := httptest.NewRecorder()
-	SetSession(w, testSecret, SessionTTL, false)
+	SetSession(w, testSecret, SessionOptions{TTL: SessionTTL})
 	r.Header.Set("Cookie", w.Header().Get("Set-Cookie"))
 
 	w2 := httptest.NewRecorder()
@@ -118,7 +129,7 @@ func TestRequireAuth_RedirectsWithExpiredCookie(t *testing.T) {
 
 	r := httptest.NewRequest(http.MethodGet, "/", nil)
 	w := httptest.NewRecorder()
-	SetSession(w, testSecret, -time.Hour, true)
+	SetSession(w, testSecret, SessionOptions{TTL: -time.Hour, Persistent: true})
 	r.Header.Set("Cookie", w.Header().Get("Set-Cookie"))
 
 	w2 := httptest.NewRecorder()
@@ -134,7 +145,7 @@ func TestRequireAuth_PassesWithValidPersistentCookie(t *testing.T) {
 
 	r := httptest.NewRequest(http.MethodGet, "/", nil)
 	w := httptest.NewRecorder()
-	SetSession(w, testSecret, 30*24*time.Hour, true)
+	SetSession(w, testSecret, SessionOptions{TTL: 30 * 24 * time.Hour, Persistent: true})
 	r.Header.Set("Cookie", w.Header().Get("Set-Cookie"))
 
 	w2 := httptest.NewRecorder()
@@ -203,7 +214,7 @@ func TestRequireAuth_RedirectsWithWrongSecret(t *testing.T) {
 
 	// Cookie signed with a different secret
 	w := httptest.NewRecorder()
-	SetSession(w, "different-secret", SessionTTL, false)
+	SetSession(w, "different-secret", SessionOptions{TTL: SessionTTL})
 
 	r := httptest.NewRequest(http.MethodGet, "/", nil)
 	r.Header.Set("Cookie", w.Header().Get("Set-Cookie"))

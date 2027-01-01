@@ -17,6 +17,8 @@ import (
 	"github.com/draptik/mediplan/internal/db"
 	"github.com/draptik/mediplan/internal/handlers"
 	"github.com/draptik/mediplan/internal/middleware"
+	"github.com/draptik/mediplan/internal/sso"
+	"github.com/draptik/mediplan/internal/view"
 )
 
 func main() {
@@ -53,8 +55,9 @@ func run() error {
 	}
 	defer scheduler.Stop()
 
+	rememberTTL := time.Duration(cfg.RememberMeDays) * 24 * time.Hour
 	authHandler := handlers.NewAuthHandler(cfg.AdminUser, cfg.AdminPass, cfg.SessionSecret,
-		time.Duration(cfg.RememberMeDays)*24*time.Hour)
+		rememberTTL, oidcLoginLink(cfg))
 	medHandler := handlers.NewMedicationHandler(queries, cfg.DebugMode)
 	debugHandler := handlers.NewDebugHandler(cfg, queries)
 	healthHandler := handlers.NewHealthHandler(pool)
@@ -70,6 +73,14 @@ func run() error {
 
 	r.Get("/login", authHandler.LoginPage)
 	r.Post("/login", authHandler.Login)
+
+	if cfg.OIDC != nil {
+		oidcHandler := handlers.NewOIDCHandler(newSSOClient(cfg), cfg.OIDC.Username,
+			cfg.SessionSecret, rememberTTL, cfg.AppURL)
+		r.Get(handlers.OIDCLoginPath, oidcHandler.Start)
+		r.Get(handlers.OIDCCallbackPath, oidcHandler.Callback)
+		log.Printf("OIDC login is on (%s)", cfg.OIDC.IssuerURL)
+	}
 
 	r.Group(func(r chi.Router) {
 		r.Use(middleware.RequireAuth(cfg.SessionSecret))
@@ -98,4 +109,25 @@ func run() error {
 	}
 
 	return nil
+}
+
+// oidcLoginLink is the link for the login page, nil when the OIDC login is off.
+func oidcLoginLink(cfg *config.Config) *view.OIDCLogin {
+	if cfg.OIDC == nil {
+		return nil
+	}
+
+	return &view.OIDCLogin{
+		ProviderName: cfg.OIDC.ProviderName,
+		URL:          cfg.AppURL + handlers.OIDCLoginPath,
+	}
+}
+
+func newSSOClient(cfg *config.Config) *sso.Client {
+	return sso.NewClient(sso.Settings{
+		IssuerURL:    cfg.OIDC.IssuerURL,
+		ClientID:     cfg.OIDC.ClientID,
+		ClientSecret: cfg.OIDC.ClientSecret,
+		RedirectURL:  cfg.AppURL + handlers.OIDCCallbackPath,
+	})
 }

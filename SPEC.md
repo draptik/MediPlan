@@ -37,7 +37,7 @@ Each medication record contains:
 
 ## User Interface
 
-1. **Login** — username/password form
+1. **Login** — username/password form, plus a link to the OIDC login when that is configured
 2. **Dashboard** — all medications listed, color-coded (green/yellow/red by days remaining)
 3. **Add medication** — form: name, package size, daily dose, threshold, notes (supply initialised to package size)
 4. **Edit medication** — same form pre-filled, plus current supply and ordered date fields (ordered date: blank clears the snooze, future dates rejected)
@@ -55,7 +55,7 @@ Each medication record contains:
 | Database | PostgreSQL |
 | SQL layer | sqlc (type-safe generated code from raw SQL) |
 | Migrations | golang-migrate |
-| Auth | Single user — username + password via env vars, session cookie (24h, or 30 days with "remember me") |
+| Auth | Single user — username + password via env vars, session cookie (24h, or 30 days with "remember me"); optional OIDC login |
 | Email | Gmail SMTP with App Password |
 | Cron | robfig/cron (in-process scheduler) |
 | Config | .env + godotenv |
@@ -74,6 +74,16 @@ Each medication record contains:
 Single-user application. Credentials (username + password) configured via environment variables. No user registration or password reset flow needed.
 
 The session cookie is valid for 24 hours by default. A "Remember me" checkbox on the login form extends this to `REMEMBER_ME_DAYS` (default 30) and persists the cookie across browser restarts.
+
+### Optional OIDC login
+
+Besides the password, the user can log in through an OpenID Connect provider such as Authelia (authorization code flow with PKCE). It is off unless the `OIDC_*` variables are set.
+
+- **One allowed account:** only the provider account named in `OIDC_USERNAME` gets in, compared with the `preferred_username` claim, ignoring case. Use only a provider where users can't change their own username.
+- **Independent of the provider:** MediPlan contacts it only when someone uses the login. Startup, reminders and the password login work while it is down.
+- **Session:** the same cookie as for the password login, always valid for `REMEMBER_ME_DAYS`. Blocking the account at the provider doesn't end a running session; changing `SESSION_SECRET` ends all of them.
+- **Logout is local:** it ends the MediPlan session, not the one at the provider.
+- **Address:** the login always runs on `APP_URL`, because the provider redirects back there.
 
 ## Out of Scope (v1)
 

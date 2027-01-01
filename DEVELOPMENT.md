@@ -149,6 +149,33 @@ NOTIFY_EMAIL=you@gmail.com   # can be the same address
 
 The sending address (`SMTP_USER`) and receiving address (`NOTIFY_EMAIL`) can be the same Gmail account.
 
+## OIDC login (optional)
+
+Set the `OIDC_*` variables from `.env.example` to offer a login through an OpenID Connect
+provider next to the password login. An incomplete set stops the server at startup; when the
+login is on, the log says `OIDC login is on`.
+
+MediPlan needs this client at the provider, here for Authelia:
+
+```yaml
+- client_id: mediplan
+  client_name: MediPlan
+  client_secret: '<hash of OIDC_CLIENT_SECRET>'
+  authorization_policy: one_factor
+  require_pkce: true
+  pkce_challenge_method: S256
+  redirect_uris:
+    - https://mediplan.example.org/login/oidc/callback # <APP_URL>/login/oidc/callback
+  scopes: [openid, profile]
+  token_endpoint_auth_method: client_secret_basic
+```
+
+When a login fails, the login page only says so; the reason is in the log, in a line starting
+with `oidc login failed` or `oidc login refused`.
+
+The tests in `internal/sso` run the whole login against a fake provider that behaves like
+Authelia, so developing needs no real one.
+
 ## Running locally
 
 Start PostgreSQL with host networking using the helper script:

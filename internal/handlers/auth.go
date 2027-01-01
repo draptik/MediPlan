@@ -15,19 +15,30 @@ type AuthHandler struct {
 	adminPass   string
 	secret      string
 	rememberTTL time.Duration
+	oidc        *view.OIDCLogin
 }
 
-func NewAuthHandler(adminUser, adminPass, secret string, rememberTTL time.Duration) *AuthHandler {
+// NewAuthHandler creates the handler for the login page. oidc is the link to
+// the OIDC login, nil when that is off.
+func NewAuthHandler(
+	adminUser, adminPass, secret string, rememberTTL time.Duration, oidc *view.OIDCLogin,
+) *AuthHandler {
 	return &AuthHandler{
 		adminUser:   adminUser,
 		adminPass:   adminPass,
 		secret:      secret,
 		rememberTTL: rememberTTL,
+		oidc:        oidc,
 	}
 }
 
 func (h *AuthHandler) LoginPage(w http.ResponseWriter, r *http.Request) {
-	render(w, "login", view.LoginFormView{})
+	form := view.LoginFormView{OIDC: h.oidc}
+	if h.oidc != nil {
+		form.Error = oidcError(r.URL.Query().Get(oidcErrorParam)).message(h.oidc.ProviderName)
+	}
+
+	render(w, "login", form)
 }
 
 func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
@@ -45,6 +56,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 			Username: username,
 			Remember: remember,
 			Error:    "Invalid username or password.",
+			OIDC:     h.oidc,
 		})
 
 		return
@@ -55,7 +67,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		ttl = h.rememberTTL
 	}
 
-	middleware.SetSession(w, h.secret, ttl, remember)
+	middleware.SetSession(w, h.secret, middleware.SessionOptions{TTL: ttl, Persistent: remember})
 	http.Redirect(w, r, "/", http.StatusFound)
 }
 
