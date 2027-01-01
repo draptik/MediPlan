@@ -292,6 +292,107 @@ func TestLoad_ReportsAllMissingVariables(t *testing.T) {
 	}
 }
 
+// --- OIDC ---
+
+func setOIDCEnvVars(t *testing.T) {
+	t.Helper()
+	setRequiredEnvVars(t)
+
+	for k, v := range map[string]string{
+		"APP_URL":            "https://mediplan.example.org/",
+		"OIDC_ISSUER_URL":    "https://auth.example.org",
+		"OIDC_CLIENT_ID":     "mediplan",
+		"OIDC_CLIENT_SECRET": "client-secret",
+		"OIDC_USERNAME":      "alice",
+		"OIDC_PROVIDER_NAME": "Authelia",
+	} {
+		t.Setenv(k, v)
+	}
+}
+
+func TestLoad_OIDCIsOffByDefault(t *testing.T) {
+	setRequiredEnvVars(t)
+
+	if cfg := mustLoad(t); cfg.OIDC != nil {
+		t.Errorf("OIDC = %+v, want nil", cfg.OIDC)
+	}
+}
+
+func TestLoad_OIDC(t *testing.T) {
+	setOIDCEnvVars(t)
+
+	cfg := mustLoad(t)
+
+	want := OIDC{
+		IssuerURL:    "https://auth.example.org",
+		ClientID:     "mediplan",
+		ClientSecret: "client-secret",
+		Username:     "alice",
+		ProviderName: "Authelia",
+	}
+	if cfg.OIDC == nil || *cfg.OIDC != want {
+		t.Errorf("OIDC = %+v, want %+v", cfg.OIDC, want)
+	}
+
+	if cfg.AppURL != "https://mediplan.example.org" {
+		t.Errorf("AppURL = %q, want it without the trailing slash", cfg.AppURL)
+	}
+}
+
+func TestLoad_OIDCProviderNameHasDefault(t *testing.T) {
+	setOIDCEnvVars(t)
+	t.Setenv("OIDC_PROVIDER_NAME", "")
+
+	if got := mustLoad(t).OIDC.ProviderName; got != "OpenID Connect" {
+		t.Errorf("ProviderName = %q, want the default", got)
+	}
+}
+
+func TestLoad_OIDCIncomplete(t *testing.T) {
+	for _, key := range []string{"OIDC_ISSUER_URL", "OIDC_CLIENT_ID", "OIDC_CLIENT_SECRET", "OIDC_USERNAME"} {
+		t.Run(key, func(t *testing.T) {
+			setOIDCEnvVars(t)
+			t.Setenv(key, "")
+
+			if _, err := Load(); err == nil || !strings.Contains(err.Error(), key) {
+				t.Errorf("error = %v, want one that mentions %s", err, key)
+			}
+		})
+	}
+}
+
+func TestLoad_OIDCURLs(t *testing.T) {
+	tests := []struct {
+		key, value string
+		valid      bool
+	}{
+		{"OIDC_ISSUER_URL", "http://auth.example.org", false},
+		{"OIDC_ISSUER_URL", "http://localhost:9091", true},
+		{"OIDC_ISSUER_URL", "http://127.0.0.1:9091", true},
+		{"OIDC_ISSUER_URL", "auth.example.org", false},
+		{"OIDC_ISSUER_URL", "https://", false},
+		{"OIDC_ISSUER_URL", "ftp://auth.example.org", false},
+		{"OIDC_ISSUER_URL", "https://auth example.org", false},
+		{"APP_URL", "http://localhost:8080", true},
+		{"APP_URL", "mediplan.example.org", false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.key+"="+tt.value, func(t *testing.T) {
+			setOIDCEnvVars(t)
+			t.Setenv(tt.key, tt.value)
+
+			_, err := Load()
+			if tt.valid && err != nil {
+				t.Errorf("unexpected error: %v", err)
+			}
+			if !tt.valid && (err == nil || !strings.Contains(err.Error(), "invalid "+tt.key)) {
+				t.Errorf("error = %v, want invalid %s", err, tt.key)
+			}
+		})
+	}
+}
+
 func mustLoad(t *testing.T) *Config {
 	t.Helper()
 

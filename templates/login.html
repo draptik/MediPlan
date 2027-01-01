@@ -25,4 +25,9 @@
         <button type="submit" class="btn btn-primary">Log in</button>
     </div>
 </form>
+{{with .OIDC}}
+<div style="margin-top: 1rem;">
+    <a href="{{.URL}}" class="btn btn-secondary">Log in with {{.ProviderName}}</a>
+</div>
+{{end}}
 {{end}}

@@ -30,7 +30,7 @@ func loginRequest(t *testing.T, username, password string, remember bool) *httpt
 	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 
 	w := httptest.NewRecorder()
-	NewAuthHandler(testUser, testPass, testSecret, testRememberTTL).Login(w, r)
+	NewAuthHandler(testUser, testPass, testSecret, testRememberTTL, nil).Login(w, r)
 
 	return w
 }

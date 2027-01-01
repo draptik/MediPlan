@@ -27,11 +27,19 @@ func signValue(secret, value string) string {
 	return base64.URLEncoding.EncodeToString(mac.Sum(nil))
 }
 
-// SetSession writes the signed session cookie. ttl bounds how long the
-// signed payload itself remains valid, checked server-side by RequireAuth.
-// When persistent, MaxAge is also set so the cookie survives a browser
-// restart; otherwise it is a browser-session cookie that is additionally
-// bounded by ttl.
+// SessionOptions describes a session cookie.
+type SessionOptions struct {
+	// TTL bounds how long the signed payload itself remains valid, checked
+	// server-side by RequireAuth.
+	TTL time.Duration
+	// Persistent also sets MaxAge, so the cookie survives a browser restart.
+	// Otherwise it is a browser-session cookie, additionally bounded by TTL.
+	Persistent bool
+	// Secure keeps the browser from sending the cookie over plain HTTP.
+	Secure bool
+}
+
+// SetSession writes the signed session cookie.
 //
 // SameSite is Lax, not Strict: Firefox for Android has a longstanding bug
 // where direct navigation (address bar, bookmark, home-screen icon) is
@@ -39,8 +47,8 @@ func signValue(secret, value string) string {
 // silently logging the user out on every fresh visit. Lax still withholds
 // the cookie from cross-site POSTs, which is all that matters here since
 // every state-changing route in this app is a POST.
-func SetSession(w http.ResponseWriter, secret string, ttl time.Duration, persistent bool) {
-	expiresAt := time.Now().Add(ttl).Unix()
+func SetSession(w http.ResponseWriter, secret string, opts SessionOptions) {
+	expiresAt := time.Now().Add(opts.TTL).Unix()
 	payload := sessionValue + "|" + strconv.FormatInt(expiresAt, 10)
 	sig := signValue(secret, payload)
 
@@ -49,10 +57,11 @@ func SetSession(w http.ResponseWriter, secret string, ttl time.Duration, persist
 		Value:    payload + "." + sig,
 		Path:     "/",
 		HttpOnly: true,
+		Secure:   opts.Secure,
 		SameSite: http.SameSiteLaxMode,
 	}
-	if persistent {
-		cookie.MaxAge = int(ttl.Seconds())
+	if opts.Persistent {
+		cookie.MaxAge = int(opts.TTL.Seconds())
 	}
 	http.SetCookie(w, cookie)
 }
