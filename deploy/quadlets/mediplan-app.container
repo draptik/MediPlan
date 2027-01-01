@@ -3,16 +3,15 @@ Description=MediPlan App
 After=mediplan-db.service
 
 [Container]
-# Reference copy only. Production is deployed by Ansible from the homeserver-setup
-# repo, which pins the image via `mediplan_version` in
-# ansible/inventories/homelab/group_vars/mediplan/main.yml.
+# Example, not used by production (see deploy/README.md). Pin a release instead of
+# :latest when you use it.
 Image=ghcr.io/draptik/mediplan:latest@sha256:e45cb93e3e4b7293eab1a408e4ad56ea995699c3c9484f7312097f14c1ca643f
 ContainerName=mediplan-app
 Network=mediplan.network
 
 PublishPort=8080:8080
 
-# Secrets — create this file on the VM, never commit it
+# Secrets — create this file on the server, never commit it
 # See deploy/README.md for required variables
 EnvironmentFile=%h/mediplan/env
 

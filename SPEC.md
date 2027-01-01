@@ -62,11 +62,11 @@ Each medication record contains:
 
 ## Deployment
 
-- Rootless Podman Quadlets: two containers (`app` + `db`) managed by systemd
-- Hosted on a Proxmox VM (CentOS Stream 10)
-- Internal network only; external access via WireGuard
+- Two Podman containers (app + PostgreSQL) managed by systemd
+- Hosted on a NixOS home server, configured in a private repo; `deploy/` holds an example setup with rootless Podman Quadlets
+- Internal network only, behind a reverse proxy with HTTPS; external access via VPN
 - Container image published to GHCR on semver tag push (see `DEVELOPMENT.md` for the release process)
-- Daily `pg_dump` backup via systemd timer; off-VM archiving handled by restic
+- Daily backup with `pg_dump` and restic to another machine, set up outside this project
 - Timezone: `Europe/Berlin`
 
 ## Auth

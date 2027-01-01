@@ -470,10 +470,9 @@ subdirectory.
 The examples use 18 → 19; substitute the versions you are upgrading between. Run the
 commands on the server as the user that owns the MediPlan quadlets.
 
-If the server is managed by Ansible (homeserver-setup), do steps 1–3 by hand, then use
-the playbook for step 4 and continue with step 5. The playbook starts `mediplan-app` as
-well as `mediplan-db`, so the app runs its migrations against the new, empty database
-before you restore. Step 5 handles that.
+They are written for the Quadlet setup in `deploy/`. Production runs on NixOS (see
+`deploy/README.md`), where the same order applies, but the image, the data directory and the
+services are part of the system configuration. The upgrade hasn't been tried there yet.
 
 1. **Dump from the running old version:**
 
@@ -520,17 +519,12 @@ before you restore. Step 5 handles that.
    Volume=mediplan-postgres.volume:/var/lib/postgresql
    ```
 
-   **With homeserver-setup:** instead of editing the file, set `mediplan_postgres_version`
-   in `ansible/inventories/homelab/group_vars/mediplan/main.yml` (e.g. `19-alpine`) and run
-   `ansible-playbook playbooks/mediplan-setup.yml`. It deploys the quadlet, reloads systemd
-   and starts `mediplan-db` *and* `mediplan-app`.
-
 5. **Start the new Postgres and restore:**
 
    ```bash
    systemctl --user daemon-reload
    systemctl --user start mediplan-db
-   systemctl --user stop mediplan-app            # in case it was started (e.g. by the playbook)
+   systemctl --user stop mediplan-app            # in case it was started in the meantime
    sleep 10
    podman exec mediplan-db postgres --version   # confirm the new major version
    podman exec -i mediplan-db pg_restore -U mediplan -d mediplan -F c \
@@ -560,10 +554,8 @@ before you restore. Step 5 handles that.
    To roll back before this step: stop `mediplan-app` and `mediplan-db`, rename
    `18/docker.pre-19` back to `18/docker` (the `podman run … mv` from step 3 with the two
    paths swapped), restore the old `Image=` line, run `systemctl --user daemon-reload`, and
-   start `mediplan-db` and `mediplan-app` again. With homeserver-setup, set
-   `mediplan_postgres_version` back and re-run the playbook instead of editing `Image=`
-   yourself. The old version finds its data and ignores the `19/` directory. Changes made
-   after the upgrade are lost.
+   start `mediplan-db` and `mediplan-app` again. The old version finds its data and ignores
+   the `19/` directory. Changes made after the upgrade are lost.
 
 ## Running checks manually
 
